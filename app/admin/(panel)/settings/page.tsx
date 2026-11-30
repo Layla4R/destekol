@@ -336,7 +336,7 @@ export default function AdminSettingsPage() {
               <label className={lbl}>Google Analytics 4 ID</label>
               <input value={GA_MEASUREMENT_ID} readOnly className={inp + " font-mono"}/>
               <p className="text-[11px] text-muted mt-1">
-                Kit tracks directly. Other website pages require analytics consent. The ID is managed by the site integration.
+                Google measurement runs on public website pages independently of optional cookie choices. The ID is managed by the site integration.
               </p>
             </div>
           </div>

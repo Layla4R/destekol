@@ -41,6 +41,7 @@
     ".next-development-3006/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "private"
   ]
 }

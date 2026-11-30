@@ -16,7 +16,7 @@ export function trackingAllowed(consent: CookieConsent | null, provider: 'ga' | 
 export function clearTrackingCookies() {
     document.cookie.split(';').forEach(cookie => {
         const name = cookie.split('=')[0].trim();
-        if (!/^(_ga|_gid|_gat|_fbp|_fbc)/.test(name)) return;
+        if (!/^(_fbp|_fbc)/.test(name)) return;
         const domains = ['', location.hostname, `.${location.hostname}`];
         const labels = location.hostname.split('.');
         if (labels.length > 2) domains.push(`.${labels.slice(-2).join('.')}`);
