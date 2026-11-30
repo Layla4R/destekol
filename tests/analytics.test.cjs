@@ -10,6 +10,7 @@ new Function('module', 'exports', compiled)(moduleUnderTest, moduleUnderTest.exp
 const ga = moduleUnderTest.exports;
 const accepted = { version: 2, updatedAt: '2026-10-13', analytics: true, marketing: false, functional: false };
 const rejected = { ...accepted, analytics: false };
+const allAccepted = { ...accepted, marketing: true };
 function browser(path = '/kit') {
     const location = new URL(`https://destekol.org${path}`);
     global.window = { location, document: { title: 'Destekol', referrer: '', documentElement: { lang: 'en' } } };
@@ -18,43 +19,41 @@ function browser(path = '/kit') {
 function entries(command) { return (window.dataLayer || []).map(row => Array.from(row)).filter(row => row[0] === command); }
 function events(name) { return entries('event').filter(row => row[1] === name); }
 
-test('public pages track before consent while Kit never inherits analytics storage permission', () => {
+test('public pages do not initialize tracking before consent', () => {
     for (const consent of [null, rejected, accepted]) {
         browser(); ga.syncAnalyticsConsent(consent);
-        assert.equal(ga.initializeAnalytics(), true);
+        assert.equal(ga.initializeAnalytics(), consent === accepted);
         ga.trackPageView('/kit');
-        assert.equal(events('page_view').length, 1);
-        assert.equal(window[`ga-disable-${ga.GA_MEASUREMENT_ID}`], false);
-        assert.equal(window.__destekolGA4.granted, false);
+        assert.equal(events('page_view').length, consent === accepted ? 1 : 0);
+        assert.equal(window[`ga-disable-${ga.GA_MEASUREMENT_ID}`], consent !== accepted);
     }
     for (const consent of [null, rejected]) {
         browser('/en/about'); ga.syncAnalyticsConsent(consent);
-        assert.equal(ga.initializeAnalytics(), true);
+        assert.equal(ga.initializeAnalytics(), false);
         ga.trackPageView('/en/about');
-        assert.equal(entries('config').length, 1);
-        assert.equal(events('page_view').length, 1);
-        assert.equal(entries('consent').at(-1)[2].analytics_storage, 'denied');
+        assert.equal(entries('config').length, 0);
+        assert.equal(events('page_view').length, 0);
     }
 });
 
-test('multilingual public routes send cookieless views and interactions without waiting for consent', () => {
+test('multilingual public routes send one view after consent', () => {
     for (const path of ['/', '/ar', '/en/', '/tr', '/fr/', '/ar/projects', '/tr/campaigns', '/en/news/example']) {
-        for (const consent of [null, rejected]) {
+        for (const consent of [accepted, allAccepted]) {
             browser(path); ga.syncAnalyticsConsent(consent); ga.trackPageView(path); ga.trackPageView(path);
-            assert.equal(entries('config').length, 1, path);
+            assert.equal(entries('config').length, consent.marketing ? 2 : 1, path);
             assert.equal(events('page_view').length, 1, path);
-            assert.equal(window.__destekolGA4.granted, false);
+            assert.equal(window.__destekolGA4.granted, true);
             assert.equal(window[`ga-disable-${ga.GA_MEASUREMENT_ID}`], false);
-            assert.equal(entries('consent').at(-1)[2].analytics_storage, 'denied');
+            assert.equal(entries('consent').at(-1)[2].analytics_storage, 'granted');
             ga.trackLanguageSelection('en', 'ar', 'site_header'); ga.trackFileDownload('/brochure.pdf');
             assert.equal(events('language_select').length, 1);
             assert.equal(events('file_download').length, 1);
-            assert.equal(window.__destekolGA4.granted, false);
+            assert.equal(window.__destekolGA4.granted, true);
         }
     }
 });
 
-test('acceptance grants storage only; revocation restores cookieless signals without repeating the view', () => {
+test('acceptance grants analytics storage; revocation stops events', () => {
     browser('/'); ga.syncAnalyticsConsent(null); ga.trackPageView('/');
     ga.syncAnalyticsConsent(accepted); ga.trackPageView('/');
     assert.equal(window.__destekolGA4.granted, true);
@@ -67,11 +66,12 @@ test('acceptance grants storage only; revocation restores cookieless signals wit
     assert.equal(events('file_download').length, 1);
     ga.syncAnalyticsConsent(rejected); ga.trackLanguageSelection('ar', 'en', 'site_header');
     assert.equal(window.__destekolGA4.granted, false);
-    assert.equal(events('language_select').length, 2);
+    assert.equal(events('language_select').length, 1);
 });
 
 test('one configuration and one manual view per route, including repeated React effects', () => {
     browser('/kit?utm_source=qr&utm_medium=print&utm_campaign=ngo_visits&token=secret');
+    ga.syncAnalyticsConsent(accepted);
     ga.trackPageView('/kit'); ga.trackPageView('/kit'); ga.initializeAnalytics();
     assert.equal(entries('config').length, 1);
     assert.equal(entries('config')[0][1], 'G-KREW1XWX0X');
@@ -86,12 +86,12 @@ test('one configuration and one manual view per route, including repeated React 
     assert.equal(entries('config').length, 1);
 });
 
-test('navigating from a consented website page to Kit denies storage, retaining a single shared tag', () => {
+test('navigating from a consented website page to Kit denies storage', () => {
     browser('/en/about'); ga.syncAnalyticsConsent(accepted); ga.trackPageView('/en/about');
     assert.equal(window.__destekolGA4.granted, true);
     window.location = new URL('https://destekol.org/kit');
     ga.syncAnalyticsConsent(null); ga.trackPageView('/kit');
-    assert.equal(events('page_view').length, 2);
+    assert.equal(events('page_view').length, 1);
     assert.equal(entries('config').length, 1);
     assert.equal(window.__destekolGA4.granted, false);
     assert.equal(entries('consent').at(-1)[2].analytics_storage, 'denied');
@@ -103,6 +103,45 @@ test('private and authentication routes never initialize or send analytics', () 
         assert.equal(entries('event').length, 0, path);
         assert.equal(entries('config').length, 0, path);
     }
+});
+
+test('Ads page view conversion fires once on either campaign locale only with marketing consent', () => {
+    for (const locale of ['en', 'ar']) {
+        const path = `/${locale}/Discover_Destek%20Ol`;
+        browser(path); ga.syncAnalyticsConsent(accepted); ga.trackPageView(path);
+        assert.equal(events('conversion').length, 0);
+        browser(path); ga.syncAnalyticsConsent(allAccepted); ga.trackPageView(path); ga.trackPageView(path);
+        assert.equal(events('conversion').length, 1);
+        assert.equal(events('conversion')[0][2].send_to, 'AW-18526660893/uHVuCPC3k7wdEJ3SmYJF');
+    }
+});
+
+test('confirmed contact lead queues once without leaking reference or form fields', () => {
+    for (const locale of ['ar', 'en', 'fr', 'tr']) {
+        browser(`/${locale}/contact`); ga.syncAnalyticsConsent(accepted); ga.initializeAnalytics();
+        assert.equal(ga.trackContactFormSuccess('DO-TEST-REF', locale), true);
+        assert.equal(ga.trackContactFormSuccess('DO-TEST-REF', locale), false);
+        assert.equal(events('generate_lead').length, 1);
+        assert.equal(events('generate_lead')[0][2].site_language, locale.toUpperCase());
+        assert.ok(!JSON.stringify(entries('event')).includes('DO-TEST-REF'));
+        ga.syncAnalyticsConsent(rejected);
+        assert.equal(ga.trackContactFormSuccess('DO-OTHER-REF', locale), false);
+    }
+});
+
+test('server-confirmed contact sends the verified Ads label once with marketing consent', () => {
+    for (const locale of ['ar', 'en', 'fr', 'tr']) {
+        browser(`/${locale}/contact`); ga.syncAnalyticsConsent(allAccepted); ga.initializeAnalytics();
+        assert.equal(ga.trackContactFormSuccess('DO-TEST-REF', locale), true);
+        assert.equal(ga.trackContactFormSuccess('DO-TEST-REF', locale), false);
+        assert.equal(events('conversion').length, 1);
+        assert.equal(events('conversion')[0][2].send_to, 'AW-18526660893/gDjFCKP4osIdEJ3SmYJF');
+        assert.ok(!JSON.stringify(entries('event')).includes('DO-TEST-REF'));
+    }
+    browser('/en/contact'); ga.syncAnalyticsConsent({ ...allAccepted, analytics: false });
+    assert.equal(ga.trackContactFormSuccess('DO-SECOND-REF', 'en'), true);
+    assert.equal(events('generate_lead').length, 0);
+    assert.equal(events('conversion').length, 1);
 });
 
 test('campaign URLs retain only safe UTMs and never include fragments, email, tokens or searches', () => {
@@ -123,7 +162,7 @@ test('saved Kit records, future partnership and custom cards emit one click with
         'custom-123': 'custom-123',
     };
     for (const locale of ['en', 'tr', 'ar']) {
-        browser(); ga.initializeAnalytics();
+        browser(); ga.syncAnalyticsConsent(accepted); ga.initializeAnalytics();
         for (const [id, name] of Object.entries(mapping)) {
             const before = events('kit_link_click').length;
             ga.trackKitResourceClick({ id }, 'https://destekol.org/document.pdf?token=hidden', locale);
@@ -150,20 +189,20 @@ test('saved Kit records, future partnership and custom cards emit one click with
 });
 
 test('language selection tracks only real changes; debug mode is explicitly opt-in', () => {
-    browser('/kit?ga_debug=1'); ga.initializeAnalytics();
+    browser('/kit?ga_debug=1'); ga.syncAnalyticsConsent(accepted); ga.initializeAnalytics();
     ga.trackLanguageSelection('en', 'en', 'kit');
     ga.trackLanguageSelection('en', 'ar', 'kit');
     assert.equal(events('language_select').length, 1);
     assert.equal(events('language_select')[0][2].selected_language, 'AR');
     assert.equal(events('language_select')[0][2].kit_language, 'ar');
     assert.equal(events('language_select')[0][2].debug_mode, true);
-    browser(); ga.initializeAnalytics();
+    browser(); ga.syncAnalyticsConsent(accepted); ga.initializeAnalytics();
     assert.ok(!('debug_mode' in entries('config')[0][2]));
 });
 
 test('QR attribution survives en, tr and ar language changes without another page view', () => {
     const route = '/kit?utm_source=qr&utm_medium=print&utm_campaign=institutional_visits&ga_debug=1';
-    browser(route); ga.trackPageView(route);
+    browser(route); ga.syncAnalyticsConsent(accepted); ga.trackPageView(route);
     for (const [previous, selected] of [['en', 'tr'], ['tr', 'ar'], ['ar', 'en']]) {
         ga.trackLanguageSelection(previous, selected, 'kit');
         ga.trackLanguageSelection(selected, selected, 'kit');
@@ -182,7 +221,7 @@ test('QR attribution survives en, tr and ar language changes without another pag
 });
 
 test('navigation callbacks are attached only to the primary Kit click and invalid URLs are not queued', () => {
-    browser(); ga.initializeAnalytics();
+    browser(); ga.syncAnalyticsConsent(accepted); ga.initializeAnalytics();
     const done = () => {};
     assert.equal(ga.trackKitResourceClick({ id: 'brochure' }, '/brochure.pdf', 'en', done), true);
     assert.equal(events('kit_link_click')[0][2].event_callback, done);
@@ -194,17 +233,17 @@ test('navigation callbacks are attached only to the primary Kit click and invali
     assert.equal(ga.trackKitResourceClick({ id: 'website' }, 'https://destekol.org/', 'en', done), false);
 });
 
-test('revoking consent denies storage immediately and keeps sending cookieless events on the same dataLayer', () => {
+test('revoking consent denies storage immediately and stops further events', () => {
     browser('/en'); ga.syncAnalyticsConsent(accepted); ga.trackPageView('/en');
     const dataLayer = window.dataLayer;
     ga.syncAnalyticsConsent(rejected); ga.trackFileDownload('/report.pdf');
     assert.equal(window.dataLayer, dataLayer);
-    assert.equal(events('file_download').length, 1);
+    assert.equal(events('file_download').length, 0);
     assert.equal(entries('consent').at(-1)[2].analytics_storage, 'denied');
 });
 
 test('website navigation records safe destinations and languages, excluding private and contact identifiers', () => {
-    browser('/tr/projects'); ga.syncAnalyticsConsent(null); ga.initializeAnalytics();
+    browser('/tr/projects'); ga.syncAnalyticsConsent(accepted); ga.initializeAnalytics();
     ga.trackWebsiteLinkClick('/tr/donate?donor=secret&amount=10');
     ga.trackWebsiteLinkClick('https://partner.example/about?token=secret');
     for (const href of ['/en/account', '/admin', '/en/contact/track?token=secret', 'mailto:person@example.com']) ga.trackWebsiteLinkClick(href);
@@ -212,7 +251,7 @@ test('website navigation records safe destinations and languages, excluding priv
     assert.equal(events('site_link_click')[0][2].link_type, 'internal');
     assert.equal(events('site_link_click')[1][2].link_type, 'outbound');
     assert.equal(events('site_link_click')[0][2].site_language, 'TR');
-    assert.equal(window.__destekolGA4.granted, false);
+    assert.equal(window.__destekolGA4.granted, true);
     assert.ok(!JSON.stringify(entries('event')).includes('secret'));
 });
 
@@ -228,7 +267,7 @@ test('the first homepage effect uses saved acceptance instead of temporarily rep
     const effects = [];
     window.addEventListener = () => {};
     window.removeEventListener = () => {};
-    global.document = { addEventListener() {}, removeEventListener() {} };
+    global.document = { addEventListener() {}, removeEventListener() {}, querySelector() { return true; } };
     const componentModule = { exports: {} };
     const source = ts.transpileModule(fs.readFileSync('components/site/GoogleAnalytics.tsx', 'utf8'), {
         compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },

@@ -4,6 +4,8 @@ import type { KitLinkId, KitLocale, KitResource } from "@/lib/kit-config";
 export const GA_MEASUREMENT_ID = "G-KREW1XWX0X";
 export const GOOGLE_ADS_ID = "AW-18526660893";
 export const GOOGLE_ADS_PAGEVIEW_LABEL = "uHVuCPC3k7wdEJ3SmYJF";
+// Verified in Google Ads for the manually coded, server-confirmed contact action.
+export const GOOGLE_ADS_CONTACT_LABEL = "gDjFCKP4osIdEJ3SmYJF";
 
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "gclid"];
 const KIT_ANALYTICS_NAMES: Record<KitLinkId, string> = {
@@ -25,6 +27,7 @@ type AnalyticsRuntime = {
     lastRoute: string | null;
     previousLocation: string | null;
     adsConversionFiredForRoute: string | null;
+    sentContactReferences: Set<string>;
 };
 
 type AnalyticsWindow = Window & {
@@ -52,7 +55,11 @@ function analyticsStorageGranted(
     pathname: string,
     consent: CookieConsent | null
 ): boolean {
-    return analyticsEnabled(pathname) && (consent === null || consent?.analytics === true);
+    return analyticsEnabled(pathname) && consent?.analytics === true;
+}
+
+function adsStorageGranted(pathname: string, consent: CookieConsent | null): boolean {
+    return analyticsEnabled(pathname) && consent?.marketing === true;
 }
 
 /** Keep campaign attribution (UTMs & gclid), removing tokens, donor IDs, searches and fragments. */
@@ -89,6 +96,7 @@ function runtime(): { browser: AnalyticsWindow; state: AnalyticsRuntime } | null
         lastRoute: null,
         previousLocation: null,
         adsConversionFiredForRoute: null,
+        sentContactReferences: new Set<string>(),
     };
     return { browser, state: browser.__destekolGA4 };
 }
@@ -107,16 +115,16 @@ export function syncAnalyticsConsent(consent: CookieConsent | null) {
     if (!current) return;
     const { browser, state } = current;
     state.consent = consent;
-    const enabled = analyticsEnabled(browser.location.pathname);
     const granted = analyticsStorageGranted(browser.location.pathname, consent);
-    browser[`ga-disable-${GA_MEASUREMENT_ID}`] = !enabled;
-    browser[`ga-disable-${GOOGLE_ADS_ID}`] = !enabled;
+    const adsGranted = adsStorageGranted(browser.location.pathname, consent);
+    browser[`ga-disable-${GA_MEASUREMENT_ID}`] = !granted;
+    browser[`ga-disable-${GOOGLE_ADS_ID}`] = !adsGranted;
 
     if (state.configured) {
         browser.gtag?.("consent", "update", {
             analytics_storage: granted ? "granted" : "denied",
-            ad_storage: granted ? "granted" : "denied",
-            ad_user_data: granted ? "granted" : "denied",
+            ad_storage: adsGranted ? "granted" : "denied",
+            ad_user_data: adsGranted ? "granted" : "denied",
             ad_personalization: "denied",
         });
         state.granted = granted;
@@ -128,15 +136,17 @@ export function initializeAnalytics(): boolean {
     if (!current || !analyticsEnabled(current.browser.location.pathname)) return false;
     const { browser, state } = current;
     const granted = analyticsStorageGranted(browser.location.pathname, state.consent);
-    browser[`ga-disable-${GA_MEASUREMENT_ID}`] = false;
-    browser[`ga-disable-${GOOGLE_ADS_ID}`] = false;
+    const adsGranted = adsStorageGranted(browser.location.pathname, state.consent);
+    if (!granted && !adsGranted) return false;
+    browser[`ga-disable-${GA_MEASUREMENT_ID}`] = !granted;
+    browser[`ga-disable-${GOOGLE_ADS_ID}`] = !adsGranted;
 
     if (state.configured) {
         if (state.granted !== granted) {
             browser.gtag?.("consent", "update", {
                 analytics_storage: granted ? "granted" : "denied",
-                ad_storage: granted ? "granted" : "denied",
-                ad_user_data: granted ? "granted" : "denied",
+                ad_storage: adsGranted ? "granted" : "denied",
+                ad_user_data: adsGranted ? "granted" : "denied",
                 ad_personalization: "denied",
             });
         }
@@ -144,24 +154,30 @@ export function initializeAnalytics(): boolean {
         return true;
     }
 
-    ensureGtagScriptLoaded(browser);
     browser.dataLayer ||= [];
     browser.gtag ||= function () { browser.dataLayer!.push(arguments); };
     state.debug = new URLSearchParams(browser.location.search).get("ga_debug") === "1";
 
     browser.gtag("consent", "default", {
-        analytics_storage: "granted",
-        ad_storage: "granted",
-        ad_user_data: "granted",
+        analytics_storage: "denied",
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+    });
+
+    browser.gtag("consent", "update", {
+        analytics_storage: granted ? "granted" : "denied",
+        ad_storage: adsGranted ? "granted" : "denied",
+        ad_user_data: adsGranted ? "granted" : "denied",
         ad_personalization: "denied",
     });
 
     browser.gtag("js", new Date());
 
     // تهيئة Google Analytics 4
-    browser.gtag("config", GA_MEASUREMENT_ID, {
+    if (granted) browser.gtag("config", GA_MEASUREMENT_ID, {
         send_page_view: false,
-        allow_google_signals: true,
+        allow_google_signals: false,
         allow_ad_personalization_signals: false,
         page_location: analyticsLocation(browser.location.href),
         page_referrer: analyticsLink(browser.document.referrer) || "",
@@ -169,9 +185,11 @@ export function initializeAnalytics(): boolean {
     });
 
     // تهيئة Google Ads لربط الزيارات بالحملة الإعلانية
-    browser.gtag("config", GOOGLE_ADS_ID, {
+    if (adsGranted) browser.gtag("config", GOOGLE_ADS_ID, {
         allow_enhanced_conversions: false,
     });
+
+    ensureGtagScriptLoaded(browser);
 
     state.configured = true;
     state.granted = granted;
@@ -181,7 +199,8 @@ export function initializeAnalytics(): boolean {
 /** إطلاق حدث التحويل الخاص بإعلانات جوجل عند فتح صفحة الهبوط */
 export function trackGoogleAdsPageViewConversion(routeKey: string) {
     const current = runtime();
-    if (!current || !initializeAnalytics()) return;
+    if (!current || !adsStorageGranted(current.browser.location.pathname, current.state.consent)
+        || !initializeAnalytics()) return;
     const { browser, state } = current;
 
     let decodedPath = "";
@@ -202,7 +221,7 @@ export function trackGoogleAdsPageViewConversion(routeKey: string) {
 
 export function trackAnalyticsEvent(name: string, parameters: Record<string, string | number | boolean>, onComplete?: () => void): boolean {
     const current = runtime();
-    if (!current || !analyticsEnabled(current.browser.location.pathname)
+    if (!current || !analyticsStorageGranted(current.browser.location.pathname, current.state.consent)
         || !current.state.configured) return false;
     const payload = {
         ...parameters, send_to: GA_MEASUREMENT_ID,
@@ -213,6 +232,23 @@ export function trackAnalyticsEvent(name: string, parameters: Record<string, str
     current.browser.gtag?.("event", name, payload);
     if (current.state.debug && process.env.NODE_ENV === "development") console.debug("[Destekol GA4]", name, JSON.stringify(payload));
     return true;
+}
+
+/** A lead exists only after /api/contact confirms a durable message. Never send its reference or contact details. */
+export function trackContactFormSuccess(reference: string, locale: string): boolean {
+    const current = runtime();
+    if (!current || !reference || current.state.sentContactReferences.has(reference)
+        || !initializeAnalytics()) return false;
+    const { browser, state } = current;
+    const analyticsSent = trackAnalyticsEvent("generate_lead", {
+        lead_source: "contact_form", site_language: locale.toUpperCase(),
+    });
+    const adsSent = adsStorageGranted(browser.location.pathname, state.consent);
+    if (adsSent) browser.gtag?.("event", "conversion", {
+        send_to: `${GOOGLE_ADS_ID}/${GOOGLE_ADS_CONTACT_LABEL}`,
+    });
+    if (analyticsSent || adsSent) state.sentContactReferences.add(reference);
+    return analyticsSent || adsSent;
 }
 
 export function trackPageView(routeKey: string) {

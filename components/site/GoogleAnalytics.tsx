@@ -1,19 +1,17 @@
 "use client";
 
-import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CONSENT_KEY, CONSENT_EVENT, parseConsent, readConsent, type CookieConsent } from "@/lib/cookie-consent";
-import { GA_MEASUREMENT_ID, analyticsEnabled, initializeAnalytics, syncAnalyticsConsent, trackFileDownload, trackPageView, trackWebsiteLinkClick } from "@/lib/analytics";
+import { analyticsEnabled, initializeAnalytics, syncAnalyticsConsent, trackFileDownload, trackPageView, trackWebsiteLinkClick } from "@/lib/analytics";
 
-/** Public pages load immediately; consent controls analytics storage, not tag loading. */
+/** Load Google tags only after the visitor has allowed the corresponding tracking. */
 export default function GoogleAnalytics() {
     const pathname = usePathname() || "/";
     const query = useSearchParams().toString();
     const [consent, setConsent] = useState<CookieConsent | null>(null);
     useEffect(() => {
         const apply = (next: CookieConsent | null) => { syncAnalyticsConsent(next); setConsent(next); };
-        if (/^\/kit\/?$/.test(pathname)) { apply(null); return; }
         apply(readConsent());
         const changed = (event: Event) => {
             const detail = (event as CustomEvent).detail;
@@ -41,6 +39,5 @@ export default function GoogleAnalytics() {
         document.addEventListener("auxclick", download);
         return () => { document.removeEventListener("click", download); document.removeEventListener("auxclick", download); };
     }, []);
-    return analyticsEnabled(pathname)
-        ? <Script id="destekol-ga4" src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`} strategy="afterInteractive" /> : null;
+    return null;
 }

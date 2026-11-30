@@ -141,12 +141,6 @@ export default async function RootLayout({ children, }: {
         ${cairo.variable}
       `}>
      <head>
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-KREW1XWX0X" />
-        <script dangerouslySetInnerHTML={{ __html: `
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          window.gtag = gtag;
-        ` }} />
         <Script id="organization-schema" type="application/ld+json" strategy="beforeInteractive" dangerouslySetInnerHTML={{
             __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
         }}/>

@@ -2,6 +2,7 @@
 import PrivacyNotice from '@/components/site/PrivacyNotice';
 import Icon from "@/components/icons";
 import { useState } from "react";
+import { trackContactFormSuccess } from "@/lib/analytics";
 export default function ContactForm({ email, locale = "ar", dict = {} }: {
     email?: string;
     locale?: string;
@@ -31,6 +32,7 @@ export default function ContactForm({ email, locale = "ar", dict = {} }: {
             }
             setReceipt({reference:d.reference,trackingUrl:d.trackingUrl});
             setStatus("sent");
+            trackContactFormSuccess(d.reference, locale);
         }
         catch {
             setError(t("خطأ في الاتصال، حاول مجدداً", "Connection error, please try again", "Erreur de connexion", "Bağlantı hatası"));
