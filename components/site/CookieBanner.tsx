@@ -5,10 +5,10 @@ import { useEffect, useState } from 'react';
 import { CONSENT_KEY, CONSENT_EVENT, readConsent, trackingAllowed, clearTrackingCookies, type CookieConsent } from '@/lib/cookie-consent';
 
 const words = {
-    ar: { label: 'إشعار ملفات تعريف الارتباط', intro: 'تعمل أدوات Google Analytics وGoogle Ads لقياس الزيارات والتحويلات بصرف النظر عن هذا الاختيار.', emphasis: 'يتحكم هذا الاختيار في ملفات Meta والوظائف الاختيارية فقط.', accept: 'قبول الاختياري', reject: 'رفض الاختياري' },
-    en: { label: 'Cookie notice', intro: 'Google Analytics and Google Ads measure visits and conversions regardless of this choice.', emphasis: 'This choice controls only optional Meta and functional cookies.', accept: 'Accept optional', reject: 'Reject optional' },
-    fr: { label: 'Avis relatif aux cookies', intro: 'Google Analytics et Google Ads mesurent les visites et les conversions indépendamment de ce choix.', emphasis: 'Ce choix ne concerne que les cookies Meta et fonctionnels facultatifs.', accept: 'Accepter les options', reject: 'Refuser les options' },
-    tr: { label: 'Çerez bildirimi', intro: 'Google Analytics ve Google Ads, bu tercihten bağımsız olarak ziyaretleri ve dönüşümleri ölçer.', emphasis: 'Bu tercih yalnızca isteğe bağlı Meta ve işlevsel çerezleri yönetir.', accept: 'İsteğe bağlıları kabul et', reject: 'İsteğe bağlıları reddet' },
+     ar: { label: 'إشعار ملفات تعريف الارتباط', intro: 'نحن نظهر هذه الرسالة لأننا نحترم خصوصيتك', emphasis: 'نستخدم ملفات تعريف الارتباط لتقديم تجربة مستخدم أفضل 😊', accept: 'قبول', reject: 'رفض' },
+     en: { label: 'Cookie notice', intro: 'We show this message because we respect your privacy', emphasis: 'We use cookies to provide a better user experience 😊', accept: 'Accept', reject: 'Reject' },
+     fr: { label: 'Avis relatif aux cookies', intro: 'Nous affichons ce message parce que nous respectons votre vie privée', emphasis: 'Nous utilisons des cookies pour vous offrir une meilleure expérience utilisateur 😊', accept: 'Accepter', reject: 'Refuser' },
+     tr: { label: 'Çerez bildirimi', intro: 'Gizliliğinize saygı duyduğumuz için bu mesajı gösteriyoruz', emphasis: 'Daha iyi bir kullanıcı deneyimi sunmak için çerez kullanıyoruz 😊', accept: 'Kabul et', reject: 'Reddet' },
 };
 const closeLabels = { ar: 'إغلاق', en: 'Close', fr: 'Fermer', tr: 'Kapat' };
 type Choices = Pick<CookieConsent, 'marketing' | 'functional'>;
