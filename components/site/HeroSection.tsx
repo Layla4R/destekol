@@ -259,11 +259,10 @@ export default function HeroSection({ locale, dict, heroImage, heroSlides, accen
         </p>
 
       </div>
-      <div className="hero-actions flex flex-wrap items-center gap-4">{donationAction}</div>
     </div>
   </div>}
 
-  {data?.badgeText && <div className="destekol-hero-badge"><Icon name="heart" size={28}/><span>{data.badgeText}</span></div>}
+  <div className="hero-image-actions">{donationAction}</div>
   {/* Slider Controls */}
   {slides.length > 1 && (<div className="hero-controls absolute right-6 top-1/2 z-20 hidden -translate-y-1/2 flex-col gap-2 md:flex">
       {<button type="button" aria-label={interfaceCopy(locale).previousSlide} onClick={() => goTo((current - 1 + slides.length) % slides.length)} className="destekol-slide-arrow">←</button>}
@@ -282,7 +281,6 @@ export default function HeroSection({ locale, dict, heroImage, heroSlides, accen
   </svg>}
 
         </div>}
-      {mode !== "quick" && !hasSlideCopy && <div className="hero-image-actions">{donationAction}</div>}
       {/* Quick Donation */}
 
       {mode !== "hero" && <div className="hero-quick-donate relative z-20 w-full border-t border-white/15 shadow-2xl backdrop-blur-xl" style={{
