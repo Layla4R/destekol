@@ -210,6 +210,8 @@ export default function HeroSection({ locale, dict, heroImage, heroSlides, accen
     }
     const donationButtonClass = "inline-flex items-center gap-2.5 rounded-2xl px-8 py-4 text-lg font-bold text-white shadow-lg transition-all enabled:hover:scale-[1.02] disabled:cursor-not-allowed";
     const donationButtonContent = <><Icon name="heart" size={20}/>{slide.buttonLabel || t("hero.cta_donate", "تبرع الآن", "Donate Now", "Faire un Don", "Bağış Yap")}</>;
+    const hasSlideCopy = Boolean((data?.eyebrow || "").trim() || (slide[`title_${locKey}` as keyof Slide] || slide.title_ar || "").trim() || (slide[`subtitle_${locKey}` as keyof Slide] || slide.subtitle_ar || "").trim());
+    const donationAction = donationUrl ? (<Link href={donationUrl} className={donationButtonClass} style={{ backgroundColor: "var(--destekol-accent, #F00F5A)" }}>{donationButtonContent}</Link>) : (<button type="button" disabled className={donationButtonClass} style={{ backgroundColor: "var(--destekol-accent, #F00F5A)" }}>{donationButtonContent}</button>);
     if (mode !== "quick" && !slides.length) return null;
     return (<section onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} className="hero-section relative flex flex-col justify-between overflow-hidden bg-slate-900 -mt-20 pt-20">
       {mode !== "quick" && <div className="hero-stage relative w-full overflow-hidden">
@@ -229,15 +231,12 @@ export default function HeroSection({ locale, dict, heroImage, heroSlides, accen
                     "Hero"} fill priority={index === 0} quality={75} sizes="100vw" className="object-contain object-center"/>
     </div>))}
 
-  {/* Decorative Effect */}
-  <div className="pointer-events-none absolute top-1/4 -right-20 z-[1] h-80 w-80 rounded-full bg-white/5 blur-3xl"/>
-
   {/* Main Content */}
-  <div className="hero-caption absolute inset-0 z-10 flex items-end py-8 lg:py-11">
+  {hasSlideCopy && <div className="hero-caption absolute inset-0 z-10 flex items-end py-8 lg:py-11">
     <div className="mx-auto w-full max-w-screen-xl px-6">
       <div className="max-w-2xl">
 
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 backdrop-blur-md">
+        {data?.eyebrow && <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 backdrop-blur-md">
           <span className="h-2 w-2 animate-pulse rounded-full" style={{
                 backgroundColor: accent,
             }}/>
@@ -245,7 +244,7 @@ export default function HeroSection({ locale, dict, heroImage, heroSlides, accen
           <span className="text-xs font-medium uppercase tracking-wider text-white/90">
             {data?.eyebrow || ""}
           </span>
-        </div>
+        </div>}
 
         <h1 className="font-display font-extrabold text-white drop-shadow-md" style={{
                 fontSize: "clamp(2.5rem, 3vw, 5.25rem)",
@@ -259,21 +258,10 @@ export default function HeroSection({ locale, dict, heroImage, heroSlides, accen
           {slide[`subtitle_${locKey}` as keyof Slide] || slide.subtitle_ar}
         </p>
 
-        <div className="hero-actions flex flex-wrap items-center gap-4">
-          {donationUrl ? (<Link href={donationUrl} className={donationButtonClass} style={{
-                    backgroundColor: "var(--destekol-accent, #F00F5A)",
-                }}>
-              {donationButtonContent}
-            </Link>) : (<button type="button" disabled className={donationButtonClass} style={{
-                    backgroundColor: "var(--destekol-accent, #F00F5A)",
-                }}>
-              {donationButtonContent}
-            </button>)}
-        </div>
-
       </div>
+      <div className="hero-actions flex flex-wrap items-center gap-4">{donationAction}</div>
     </div>
-  </div>
+  </div>}
 
   {data?.badgeText && <div className="destekol-hero-badge"><Icon name="heart" size={28}/><span>{data.badgeText}</span></div>}
   {/* Slider Controls */}
@@ -294,6 +282,7 @@ export default function HeroSection({ locale, dict, heroImage, heroSlides, accen
   </svg>}
 
         </div>}
+      {mode !== "quick" && !hasSlideCopy && <div className="hero-image-actions">{donationAction}</div>}
       {/* Quick Donation */}
 
       {mode !== "hero" && <div className="hero-quick-donate relative z-20 w-full border-t border-white/15 shadow-2xl backdrop-blur-xl" style={{
