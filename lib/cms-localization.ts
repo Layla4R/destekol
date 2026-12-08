@@ -23,26 +23,31 @@ function keyOf(value: unknown): string | undefined {
     }
     return undefined;
 }
-/** Base CMS data owns facts, media, links and structure; translations own wording. */
-export function mergeCmsTranslation<T>(base: T, translated: unknown, field = ""): T {
+function isHeroImage(field: string, sectionType: string): boolean {
+    return sectionType === "hero" && ["backgroundImage", "image", "photo"].includes(field);
+}
+/** Base CMS data owns shared facts and structure; translations own wording and hero images. */
+export function mergeCmsTranslation<T>(base: T, translated: unknown, field = "", sectionType = ""): T {
     base = metricDefaults(base);
     if (Array.isArray(base)) {
         const rows = Array.isArray(translated) ? translated : [];
         return base.map((item, index) => {
             const key = keyOf(item);
             const matching = key ? rows.find(row => keyOf(row) === key) : rows[index];
-            return mergeCmsTranslation(item, matching);
+            return mergeCmsTranslation(item, matching, "", sectionType);
         }) as T;
     }
     if (base && typeof base === "object" && Object.getPrototypeOf(base) === Object.prototype) {
         let row = translated && typeof translated === "object" ? translated as Record<string, unknown> : {};
         const original = base as Record<string, unknown>;
+        const type = typeof original.type === "string" ? original.type : sectionType;
         if (original.type && row.type && original.type !== row.type) row = {};
         return Object.fromEntries(Object.entries(base as Record<string, unknown>).map(([key, value]) => [
-            key, mergeCmsTranslation(value, row[key], key),
+            key, mergeCmsTranslation(value, row[key], key, type),
         ])) as T;
     }
     const key = field.replace(/_(ar|en|fr|tr)$/, "");
+    if (isHeroImage(key, sectionType) && typeof translated === "string") return translated as T;
     if (typeof base === "string" && TEXT_FIELDS.has(key) && typeof translated === "string" && translated.trim()) {
         return translated as T;
     }
@@ -50,10 +55,11 @@ export function mergeCmsTranslation<T>(base: T, translated: unknown, field = "")
 }
 
 /** Only deliberate edits to shared fields propagate from a translated editor. */
-export function applyCmsSharedEdits<T>(base: T, previous: unknown, submitted: unknown, field = ""): T {
+export function applyCmsSharedEdits<T>(base: T, previous: unknown, submitted: unknown, field = "", sectionType = ""): T {
     base = metricDefaults(base);
     previous = metricDefaults(previous);
     submitted = metricDefaults(submitted);
+    if (isHeroImage(field.replace(/_(ar|en|fr|tr)$/, ""), sectionType)) return base;
     if (["id", "type", "slug", "pageId", "campaignId"].includes(field) || TEXT_FIELDS.has(field.replace(/_(ar|en|fr|tr)$/, ""))) return base;
     if (Array.isArray(base)) {
         const oldRows = Array.isArray(previous) ? previous : [];
@@ -62,14 +68,16 @@ export function applyCmsSharedEdits<T>(base: T, previous: unknown, submitted: un
             const key = keyOf(item);
             const oldItem = key ? oldRows.find(row => keyOf(row) === key) : oldRows[index];
             const newItem = key ? newRows.find(row => keyOf(row) === key) : newRows[index];
-            return applyCmsSharedEdits(item, oldItem, newItem);
+            return applyCmsSharedEdits(item, oldItem, newItem, "", sectionType);
         }) as T;
     }
     if (base && typeof base === "object" && Object.getPrototypeOf(base) === Object.prototype) {
         const oldRow = previous && typeof previous === "object" ? previous as Record<string, unknown> : {};
         const newRow = submitted && typeof submitted === "object" ? submitted as Record<string, unknown> : {};
+        const original = base as Record<string, unknown>;
+        const type = typeof original.type === "string" ? original.type : sectionType;
         return Object.fromEntries(Object.entries(base as Record<string, unknown>).map(([key, value]) => [key,
-            applyCmsSharedEdits(value, oldRow[key], newRow[key], key),
+            applyCmsSharedEdits(value, oldRow[key], newRow[key], key, type),
         ])) as T;
     }
     return submitted !== undefined && JSON.stringify(previous) !== JSON.stringify(submitted) ? submitted as T : base;

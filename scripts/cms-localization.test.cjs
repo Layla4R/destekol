@@ -16,10 +16,36 @@ test('text-only translation saves cannot restore stale counts; deliberate number
  const result=out.applyCmsSharedEdits(original(),previous,submitted);
  assert.equal(result[0].props.items[0].value,'+50');assert.equal(result[0].props.title,'الإنجازات');
 });
-test('media, links and numeric settings come from the source page, not translated snapshots',()=>{
- const base={id:'hero',type:'hero',props:{image:'/current.jpg',buttonLink:'/current',amounts:[{value:75}],title:'مصدر'}};
+test('non-hero media, links and numeric settings come from the source page, not translated snapshots',()=>{
+ const base={id:'content',type:'image_text',props:{image:'/current.jpg',buttonLink:'/current',amounts:[{value:75}],title:'مصدر'}};
  const result=out.mergeCmsTranslation(base,{...base,props:{image:'/old.jpg',buttonLink:'/old',amounts:[{value:10}],title:'Localized'}});
  assert.equal(result.props.image,'/current.jpg');assert.equal(result.props.buttonLink,'/current');assert.equal(result.props.amounts[0].value,75);assert.equal(result.props.title,'Localized');
+});
+
+test('hero uploads stay in their own locale through save, synchronization and reload',()=>{
+ for(const collection of ['slides','items']) for(const imageField of ['backgroundImage','image','photo']){
+  const make=(locale)=>[{id:'hero',type:'hero',props:{[collection]:[{id:'winter',[imageField]:`/${locale}.jpg`,buttonLink:'/campaigns/winter'}]}}];
+  let base=make('ar');
+  const localized=Object.fromEntries(['en','fr','tr'].map(locale=>[locale,make(locale)]));
+  const read=(sections)=>sections[0].props[collection][0][imageField];
+  for(const locale of ['en','fr','tr']){
+   const previous=localized[locale],submitted=make(`${locale}-new`);
+   base=out.applyCmsSharedEdits(base,previous,submitted);
+   localized[locale]=out.mergeCmsTranslation(base,submitted);
+   assert.equal(read(base),'/ar.jpg');
+   for(const sibling of ['en','fr','tr']){
+    localized[sibling]=out.mergeCmsTranslation(base,localized[sibling]);
+    assert.equal(read(localized[sibling]),`/${sibling}${['en','fr','tr'].indexOf(sibling)<=['en','fr','tr'].indexOf(locale)?'-new':''}.jpg`);
+   }
+  }
+  base=make('ar-new');
+  for(const locale of ['en','fr','tr']) assert.equal(read(out.mergeCmsTranslation(base,localized[locale])),`/${locale}-new.jpg`);
+  assert.equal(read(out.mergeCmsTranslation(base,undefined)),'/ar-new.jpg');
+  const withSharedEdit=make('fr-new');withSharedEdit[0].props[collection][0].buttonLink='/campaigns/new';
+  const canonical=out.applyCmsSharedEdits(base,localized.fr,withSharedEdit);
+  assert.equal(read(canonical),'/ar-new.jpg');assert.equal(canonical[0].props[collection][0].buttonLink,'/campaigns/new');
+  assert.equal(read(out.mergeCmsTranslation(canonical,localized.en)),'/en-new.jpg');
+ }
 });
 
 test('story actions, project areas and statuses use translated CMS copy without changing facts',()=>{
