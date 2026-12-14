@@ -38,6 +38,11 @@ const METRIC_FIELDS: FieldDef[] = [
 ];
 export const BLOCK_DEFINITIONS: BlockDefinition[] = [
     {
+        type: "memberships", label: "العضويات وبرامج الدعم", description: "Memberships & Support Programs · الشبكات والمبادرات الدولية", icon: "globe", category: "content",
+        defaultProps: { hidden: false },
+        fields: [{ key: "hidden", type: "boolean", label: "إخفاء القسم" }],
+    },
+    {
         type: "official_identity", label: "Destekol — الهوية الرسمية", description: "بيانات الجمعية القانونية وشعارها ورابط التحقق الرسمي", icon: "shield", category: "content",
         defaultProps: { heading: "", officialNameLabel: "", officialName: "", publicNameLabel: "", publicName: "", registrationLabel: "", registrationNumber: "", statusLabel: "", status: "", websiteLabel: "", websiteUrl: "", emailLabel: "", email: "", description: "", verificationLabel: "", verificationUrl: "", logo: "", logoAlt: "" },
         fields: [

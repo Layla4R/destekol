@@ -2,6 +2,7 @@ import { hasPermission, type PermissionId } from './permissions';
 export type AccessPolicy = { permission: PermissionId; ownerOnly?: boolean };
 export function adminApiPolicy(path: string, method = 'GET'): AccessPolicy | null {
     const read = method === 'GET' || method === 'HEAD';
+    if (path === '/api/admin/memberships') return { permission: 'memberships.manage' };
     if (/^\/api\/admin\/auth\/(me|logout)$/.test(path)) return null;
     if (path.startsWith('/api/admin/invites') || path.startsWith('/api/admin/users')) return { permission: 'staff.manage', ownerOnly: true };
     if (path === '/api/admin/kit') return { permission: read ? 'pages.view' : 'pages.edit' };
@@ -25,6 +26,7 @@ export function adminPagePolicy(path: string): AccessPolicy | null {
     const section = path.split('/')[2];
     const rules: Record<string, AccessPolicy> = {
         kit: { permission: 'pages.view' },
+        memberships: { permission: 'memberships.manage' },
         pages: { permission: 'pages.view' }, campaigns: { permission: 'campaigns.view' }, posts: { permission: 'posts.view' },
         messages: { permission: 'messages.view' }, donations: { permission: 'donations.view' }, invoices: { permission: 'donations.view' },
         subscribers: { permission: 'subscribers.view' }, donors: { permission: 'users.view' }, reports: { permission: 'reports.view' },

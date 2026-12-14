@@ -5,6 +5,7 @@
  */
 export const ALL_PERMISSIONS = [
     // Content
+    { id: "memberships.manage", label: "Manage Memberships & Private Documents", group: "Content" },
     { id: "pages.view", label: "View Pages", group: "Content" },
     { id: "pages.edit", label: "Edit Pages", group: "Content" },
     { id: "pages.create", label: "Create Pages", group: "Content" },

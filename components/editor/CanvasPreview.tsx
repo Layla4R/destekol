@@ -5,6 +5,7 @@ export default function CanvasPreview({ section }: {
 }) {
     const p = section.props || {};
     switch (section.type) {
+        case "memberships": return <div className="p-8 text-center" dir="rtl"><strong>العضويات وبرامج الدعم</strong><p className="text-sm">{p.hidden ? "القسم مخفي" : "تُعرض الجهات المنشورة حسب التصنيف. المعاينة الكاملة في إدارة العضويات."}</p></div>;
         case "official_identity": return <div className="grid grid-cols-[minmax(0,1fr)_35%] gap-6 items-center p-8 bg-[#f7fcfd] text-[#063962]">
           <div><h2 className="text-2xl font-bold mb-4">{p.heading}</h2><dl className="space-y-2 text-xs">{[
             [p.officialNameLabel, p.officialName], [p.publicNameLabel, p.publicName],

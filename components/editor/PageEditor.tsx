@@ -259,6 +259,7 @@ export default function PageEditor({ page, locale = "ar", isTranslation = false,
     }
     function duplicateSection(id: string) {
         const idx = sections.findIndex((s) => s.id === id);
+        if (sections[idx]?.type === "memberships") return;
         const clone = {
             ...structuredClone(sections[idx]),
             id: crypto.randomUUID(),
@@ -285,6 +286,7 @@ export default function PageEditor({ page, locale = "ar", isTranslation = false,
         setIsDirty(true);
     }
     const filteredBlocks = BLOCK_DEFINITIONS.filter((def) => {
+        if (def.type === "memberships" && (page.slug !== "home" || isTranslation || sections.some(s => s.type === def.type))) return false;
         ;
         if (blockSearch)
             return (def.label.toLowerCase().includes(blockSearch.toLowerCase()) ||
@@ -760,7 +762,7 @@ function SectionWrapper({ section, linkedProjectsSection, idx, total, isSelected
                     icon: "copy",
                     label: "Duplicate",
                     action: onDuplicate,
-                    disabled: false,
+                    disabled: section.type === "memberships",
                 },
                 {
                     icon: "trash",

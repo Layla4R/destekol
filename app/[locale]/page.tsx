@@ -5,6 +5,8 @@ import { getDestekolAnswers } from "@/lib/destekol-answers";
 import { loadTranslations } from "@/lib/i18n";
 import { officialEmail } from "@/lib/public-contact";
 import { getHomeData } from "@/lib/services/home.service";
+import { readSection } from "@/lib/membership-store";
+import { placeSection } from "@/lib/memberships";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 export const revalidate = 300;
@@ -87,7 +89,9 @@ export default async function HomePage({ params }: PageProps) {
     const stats = data.stats || { total: 0, families: 0 };
     const pageSections = data.pageSections || [];
     const rawSections = Array.isArray(pageSections) ? pageSections : [];
-    const sections = rawSections;
+    const memberships = rawSections.some((s: {type:string; props?:{hidden?:boolean}}) => s.type === "memberships" && !s.props?.hidden)
+        ? await readSection().then(row => row.content).catch(() => null) : null;
+    const sections = placeSection(rawSections, memberships);
     const primaryColor = settings?.primaryColor || "#0069D2";
     const accentColor = settings?.accentColor || "#F00F5A";
     const pageUrl = `${siteUrl}/${locale}`;
@@ -142,6 +146,7 @@ export default async function HomePage({ params }: PageProps) {
     // تمرير السياق المطلوب للـ BlockRenderer
     const context = {
         isHomePage: true,
+        memberships,
         donationAmounts: donationOptions(data.page?.sections.find((section: any) => section.type === "quick_donate")?.props).amounts,
         locale,
         dict,

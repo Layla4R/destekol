@@ -14,6 +14,7 @@ export default function Inspector({ section, linkedProjectsSection = null, onCha
     const usesProjectsPage = section.type === "projects" && section.props.source !== "manual";
     const linkedItems = Array.isArray(linkedProjectsSection?.props?.items) ? linkedProjectsSection.props.items : [];
     return (<div className="p-4 space-y-5">
+      {section.type === "memberships" && <a className="block text-sm font-semibold text-indigo-600" href="/admin/memberships" target="_blank" rel="noopener noreferrer">إدارة العضويات والتصنيفات والترجمات ومعاينة البطاقات ↗</a>}
       {def.fields.filter(field => !usesProjectsPage || field.key !== "items").map(field => (<FieldEditor key={field.key} field={field} value={field.key === "source" ? section.props[field.key] || "projects-page" : usesProjectsPage && ["eyebrow", "title", "subtitle"].includes(field.key) ? section.props[field.key] || linkedProjectsSection?.props?.[field.key] : section.props[field.key]} onChange={val => onChange({ [field.key]: val })}/>))}
       {usesProjectsPage && <div className="space-y-3" dir="auto">
         <p className="text-xs font-semibold text-[#374151]">المشاريع المنشورة ({linkedItems.length})</p>

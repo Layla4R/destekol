@@ -1,4 +1,6 @@
 import ConsentEmbed from "@/components/site/ConsentEmbed";
+import Memberships from "./Memberships";
+import type { Section } from "@/lib/memberships";
 import { storyLink } from "@/lib/story-link";
 import CampaignCard from "@/components/blocks/CampaignCard";
 import ContactForm from "@/components/blocks/ContactForm";
@@ -26,6 +28,7 @@ import Link from "next/link";
 import FaqSection from "../site/FaqSection";
 import AboutOverviewSection from "./AboutOverviewSection";
 interface RendererContext {
+    memberships?: Section | null;
     isHomePage?: boolean;
     donationAmounts?: number[];
     campaigns?: CampaignLite[];
@@ -71,6 +74,8 @@ export default function BlockRenderer({ section, context = {}, }: {
     const locale = context?.locale || "ar";
     const getLocalizedLink = (url?: string, defaultFallback = "/") => storyLink(url || defaultFallback, locale) || `/${locale}`;
     switch (section.type) {
+        case "memberships":
+            return context.isHomePage && context.memberships ? <Memberships section={context.memberships} locale={context.locale || "ar"} dict={dict}/> : null;
         case "official_identity":
             return <OfficialIdentitySection data={p} locale={locale}/>;
         case "kindness_box": {

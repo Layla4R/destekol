@@ -1,5 +1,7 @@
 "use client";
 import Icon,{ IconName } from "@/components/icons";
+import { labels, translate } from "@/lib/memberships";
+import { useEffect, useState } from "react";
 import { adminFetch,clearAdminToken } from "@/lib/admin-fetch";
 import Image from "next/image";
 import Link from "next/link";
@@ -14,6 +16,7 @@ const NAV: {
 }[] = [
     { href: "/admin", label: "Dashboard", icon: "bar-chart" },
     // Content
+    { href: "/admin/memberships", label: labels.menu.en, icon: "globe", group: "Content" },
     { href: "/admin/pages", label: "Pages", icon: "layers", group: "Content" },
     { href: "/admin/pages/marketing", label: "Landing & Programs", icon: "heart", group: "Content" },
     { href: "/admin/kit", label: "Kit Links", icon: "link", group: "Content" },
@@ -38,6 +41,8 @@ const NAV: {
 ];
 export default function AdminSidebar({ access }: { access: { role: string; isStaff: boolean; permissions: string[] } }) {
     const brand = useAdminBranding();
+    const [language, setLanguage] = useState("ar");
+    useEffect(() => setLanguage(new URLSearchParams(window.location.search).get("lang") || navigator.language.split("-")[0]), []);
     const pathname = usePathname();
     const router = useRouter();
     async function logout() {
@@ -75,7 +80,7 @@ export default function AdminSidebar({ access }: { access: { role: string; isSta
                             ? "bg-white/12 font-semibold text-white border-brand-light"
                             : "text-white/80 hover:bg-white/6 hover:text-white border-transparent"}`}>
                       <Icon name={item.icon} size={16} className={active ? "text-brand-light" : ""}/>
-                      {item.label}
+                      {item.href === "/admin/memberships" ? translate(labels.menu, language) : item.label}
                     </Link>);
                 })}
               </div>
