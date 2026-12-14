@@ -1,4 +1,4 @@
-import { MembershipTabs, MembershipItem } from "./MembershipWall";
+import { MembershipItem } from "./MembershipWall";
 import Image from "next/image";
 import {
   groups,
@@ -66,13 +66,9 @@ export default function Memberships({
           </p>
         )}
       </header>
-      <MembershipTabs
-        title={t(section.title)}
-        groups={categories.map((c) => ({
-          id: c.id,
-          name: t(c.name),
-          label: t(c.tab) || t(c.name),
-          items: c.items.map((e) => {
+      <div className="mt-6 flex flex-wrap justify-center gap-y-6 px-6 sm:px-5 lg:px-0">
+        {categories.flatMap(({ items }) =>
+          items.map((e) => {
             const programs = ordered(
               e.programs.filter((p) => p.publication === "published"),
             );
@@ -203,9 +199,9 @@ export default function Memberships({
                 )}
               </MembershipItem>
             );
-          }),
-        }))}
-      />
+          })
+        )}
+      </div>
     </section>
   );
 }

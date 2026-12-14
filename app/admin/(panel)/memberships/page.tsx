@@ -409,7 +409,6 @@ export default function MembershipAdmin() {
           {s.categories.map((c) => (
             <div key={c.id} className={grid}>
               {tr(c.name, "اسم التصنيف")}
-              {tr(c.tab, "عنوان التبويب المختصر")}
               {field(c, "order", "الترتيب", "number")}
               <div className="flex gap-2">
                 {toggle("ظاهر", c.visible, (v) => (c.visible = v))}
