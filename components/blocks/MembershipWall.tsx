@@ -36,7 +36,7 @@ export function MembershipSlider({ children }: { children: ReactNode }) {
         return;
       const count = visibleCount(row);
       if (count && total > count) setStep(count);
-    }, 3500);
+    }, 4000);
     return () => window.clearInterval(timer);
   }, [total]);
 
