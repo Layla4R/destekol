@@ -1,4 +1,4 @@
-import { MembershipItem } from "./MembershipWall";
+import { MembershipItem, MembershipSlider } from "./MembershipWall";
 import Image from "next/image";
 import {
   groups,
@@ -66,7 +66,7 @@ export default function Memberships({
           </p>
         )}
       </header>
-      <div className="mt-6 flex flex-wrap justify-center gap-y-6 px-6 sm:px-5 lg:px-0">
+      <MembershipSlider>
         {categories.flatMap(({ items }) =>
           items.map((e) => {
             const programs = ordered(
@@ -92,7 +92,7 @@ export default function Memberships({
                 close={label("close")}
                 trigger={
                   <>
-                    <span className="flex h-20 w-full max-w-[13rem] items-center justify-center px-2 sm:h-24">
+                    <span className="flex h-20 w-full max-w-[13rem] items-center justify-center sm:h-24 xl:px-2">
                       {logo || (
                         <bdi className="text-base font-bold leading-snug text-brand sm:text-lg">
                           {e.official}
@@ -100,12 +100,13 @@ export default function Memberships({
                       )}
                     </span>
                     {logo && (
-                      <bdi className="mt-3 text-sm font-semibold leading-5">
-                        {e.official}
+                      <bdi className="mt-3 line-clamp-2 w-full break-words text-xs font-semibold leading-5 sm:text-sm sm:leading-5">
+                        <span className="md:hidden">{e.abbr || e.official}</span>
+                        <span className="hidden md:inline">{e.official}</span>
                       </bdi>
                     )}
                     {caption && (
-                      <span className="mt-1 text-xs leading-5 opacity-75 sm:text-[13px]">
+                      <span className="mt-1 line-clamp-2 w-full break-words text-xs leading-5 opacity-75 sm:text-[13px]">
                         {caption}
                       </span>
                     )}
@@ -201,7 +202,7 @@ export default function Memberships({
             );
           })
         )}
-      </div>
+      </MembershipSlider>
     </section>
   );
 }
