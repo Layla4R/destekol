@@ -16,7 +16,6 @@ import { getRequestSite } from '@/lib/request-site';
 import { getCampaignDetails } from '@/lib/services/campaign.service';
 import { DESTEKOL_LEGAL_NAME } from '@/lib/public-contact';
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 export const revalidate = 300;
@@ -149,16 +148,7 @@ export default async function CampaignDetailPage({ params }: { params: Params })
         <div className="campaign-detail-layout">
           <header className="campaign-detail-hero">
             {campaign.coverImage && (
-              <div className="campaign-detail-cover">
-                <Image
-                  src={campaign.coverImage}
-                  alt={title}
-                  fill
-                  priority
-                  sizes="(max-width: 1023px) 100vw, 900px"
-                  className="object-cover"
-                />
-              </div>
+              <img className="campaign-detail-cover" src={campaign.coverImage} alt={title} loading="eager" />
             )}
             <div className="campaign-detail-tags">
               <span>

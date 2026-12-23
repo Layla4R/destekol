@@ -9,7 +9,17 @@
 .campaign-detail-breadcrumb { display: flex; flex-wrap: wrap; gap: 9px; font-size: 12px; color: #526f86; margin-bottom: 20px; }
 .campaign-detail-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(340px,400px); gap: 28px 36px; align-items: start; }
 .campaign-detail-hero { min-width: 0; }
-.campaign-detail-cover { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 24px; background: #e5f2f5; }
+.campaign-detail-cover {
+  display: block;
+  margin-inline: auto;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 55vh;
+  max-height: 55svh;
+  object-fit: contain;
+  border-radius: 16px;
+}
 .campaign-detail-tags { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 14px; }
 .campaign-detail-tags span, .campaign-phase { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px; background: #e6f5f6; color: #08677d; font-size: 12px; }
 .campaign-detail-hero h1 { color: #063962; font-weight: 800; font-size: clamp(25px,2.6vw,40px); line-height: 1.35; }

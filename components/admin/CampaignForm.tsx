@@ -322,7 +322,7 @@ export default function CampaignForm({
 
       {/* Cover Image */}
       <div>
-        <ImageUpload label="Cover Image" value={form.coverImage} onChange={(v) => upd('coverImage', v)} />
+        <ImageUpload showFullImage label="Cover Image" value={form.coverImage} onChange={(v) => upd('coverImage', v)} />
       </div>
 
       {isEdit && form.gallery.length > 0 && (
