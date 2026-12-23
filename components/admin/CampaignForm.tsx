@@ -31,6 +31,7 @@ interface CampaignData {
   campaignStatus?: CampaignStatus;
   fundraisingStatus?: Funding;
   accountability?: Accountability;
+  showPublicationDate?: boolean;
   updatedAt?: string;
   revision?: number;
   newsIds?: string[];
@@ -83,6 +84,7 @@ export default function CampaignForm({
     campaignStatus: initial?.campaignStatus ?? ('DRAFT' as CampaignStatus),
     fundraisingStatus: initial?.fundraisingStatus ?? ('CLOSED' as Funding),
     accountability: readAccountability(initial?.accountability),
+    showPublicationDate: initial?.showPublicationDate ?? true,
     newsIds: initial?.newsIds ?? [],
   });
   const [saving, setSaving] = useState(false);
@@ -92,11 +94,12 @@ export default function CampaignForm({
   const editedContent = useRef(false);
   const upd = (k: string, v: any) => {
     const changesContent = !['campaignStatus', 'fundraisingStatus'].includes(k);
+    const invalidatesApproval = !['campaignStatus', 'fundraisingStatus', 'showPublicationDate'].includes(k);
     if (changesContent) editedContent.current = true;
     setForm((f) => ({
       ...f,
       [k]: v,
-      ...(changesContent && k !== 'projectPlan'
+      ...(invalidatesApproval && k !== 'projectPlan'
         ? { projectPlan: { ...f.projectPlan, approved: false, approvedAt: '', approvedBy: '' } }
         : {}),
     }));
@@ -343,6 +346,14 @@ export default function CampaignForm({
                 : 'Set on first publication'}
             </strong>
           </div>
+          <label className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              checked={form.showPublicationDate}
+              onChange={(e) => upd('showPublicationDate', e.target.checked)}
+            />
+            <span>Show publication date on the public campaign page</span>
+          </label>
           <div>
             Last Updated
             <br />

@@ -283,6 +283,7 @@ export default async function CampaignDetailPage({ params }: { params: Params })
               info={readAccountability(campaign.accountability)}
               country={country}
               published={campaign.publishedAt}
+              showPublished={campaign.showPublicationDate ?? true}
               updated={campaign.updatedAt}
             />
           </div>

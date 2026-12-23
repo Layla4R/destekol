@@ -17,7 +17,22 @@ const React = require('react'),
   { renderToStaticMarkup } = require('react-dom/server');
 global.React = React;
 const ProjectCard = require('../components/site/ProjectCard.tsx').default;
-const ProjectImpact = require('../components/site/ProjectImpact.tsx').default;
+const { default: ProjectImpact, Publication } = require('../components/site/ProjectImpact.tsx');
+test('campaign publication date is visible by default and can be hidden', () => {
+  const props = {
+    locale: 'en',
+    country: '',
+    info: { reviewedBy: '', documents: [], accreditations: [] },
+    published: '2024-02-03T00:00:00.000Z',
+    updated: '',
+  };
+  const visible = renderToStaticMarkup(React.createElement(Publication, props));
+  const hidden = renderToStaticMarkup(React.createElement(Publication, { ...props, showPublished: false }));
+  assert(visible.includes(campaignCopy('en').published));
+  assert(visible.includes('2024'));
+  assert(!hidden.includes(campaignCopy('en').published));
+  assert(!hidden.includes('2024'));
+});
 test('all 25 state transitions keep project identity and only active and ongoing campaigns may fundraise', () => {
   for (const from of CAMPAIGN_STATUSES)
     for (const to of CAMPAIGN_STATUSES) {

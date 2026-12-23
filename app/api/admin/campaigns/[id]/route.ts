@@ -61,6 +61,7 @@ export async function PATCH(
     'country',
     'isFeatured',
     'isZakatable',
+    'showPublicationDate',
   ]) {
     if (body[key] !== undefined) data[key] = body[key];
   }

@@ -1,4 +1,4 @@
--- Run on a disposable database after the lifecycle migration.
+-- Run on a disposable database after all campaign migrations.
 begin;
 do $$
 declare
@@ -10,7 +10,8 @@ declare
 begin
   insert into destekol."Campaign"(id,slug,title,summary,description,"goalAmount")
   values (v_slug,v_slug,'Test','Test','Test',1) returning * into item;
-  assert item."campaignStatus"='DRAFT' and not item."isActive" and item."publishedAt" is null;
+  assert item."campaignStatus"='DRAFT' and not item."isActive" and item."publishedAt" is null
+    and item."showPublicationDate";
   foreach phase in array array['ACTIVE','IN_PROGRESS','COMPLETED','CANCELLED','DRAFT'] loop
     foreach funding in array array['OPEN','CLOSED'] loop
       begin
@@ -26,6 +27,9 @@ begin
     end loop;
   end loop;
   assert (select count(*)=8 from destekol."CampaignRevision" where "campaignId"=v_slug);
+  original := item."publishedAt";
+  update destekol."Campaign" set "showPublicationDate"=false where id=v_slug returning * into item;
+  assert not item."showPublicationDate" and item."publishedAt"=original;
   assert exists (select 1 from storage.buckets where id='destekol-impact' and not public);
 end $$;
 rollback;

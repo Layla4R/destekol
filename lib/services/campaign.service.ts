@@ -35,7 +35,7 @@ export const getCampaignDetails = cache(async (slug: string, locale: string) => 
   const { data: campaign } = await supabase
     .from('Campaign')
     .select(
-      'id,slug,title,summary,description,coverImage,goalAmount,raisedAmount,donorCount,defaultAmount,category,country,currency,campaignStatus,fundraisingStatus,endDate,projectPlan,gallery,publishedAt,updatedAt,accountability,publishedImpact,newsIds',
+      'id,slug,title,summary,description,coverImage,goalAmount,raisedAmount,donorCount,defaultAmount,category,country,currency,campaignStatus,fundraisingStatus,endDate,projectPlan,gallery,publishedAt,showPublicationDate,updatedAt,accountability,publishedImpact,newsIds',
     )
     .eq('slug', slug)
     .in('campaignStatus', ['ACTIVE', 'IN_PROGRESS', 'COMPLETED'])

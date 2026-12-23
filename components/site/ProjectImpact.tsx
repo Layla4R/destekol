@@ -25,12 +25,14 @@ export function Publication({
   country,
   info,
   published,
+  showPublished = true,
   updated,
 }: {
   locale: string;
   country: string;
   info: Accountability;
   published: string;
+  showPublished?: boolean;
   updated: string;
 }) {
   const t = campaignCopy(locale);
@@ -43,7 +45,7 @@ export function Publication({
       <dl className="space-y-3 border-t border-line pt-4 mt-4">
         {[
           [t.reviewer, info.reviewedBy],
-          [t.published, date(published, locale)],
+          ...(showPublished ? [[t.published, date(published, locale)]] : []),
           [t.updated, date(updated, locale)],
           [t.country, country],
         ].map(

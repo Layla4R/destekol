@@ -86,6 +86,7 @@ export async function POST(req: NextRequest) {
       isZakatable: isZakatable ?? false,
       country: country || null,
       defaultAmount: defaultAmount != null ? defaultAmount : 25,
+      showPublicationDate: body.showPublicationDate ?? true,
     })
     .select('*')
     .single();
