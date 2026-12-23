@@ -9,6 +9,7 @@ export function generateMetadata(): Metadata {
     return {
         title: { absolute: `${brand.name} | Admin` },
         applicationName: brand.name,
+        robots: { index: false, follow: false },
         icons: { icon: brand.logo, shortcut: brand.logo, apple: brand.logo },
     };
 }

@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
     if (!campaignId || !locale)
         return NextResponse.json({ error: "Missing params" }, { status: 400 });
     const supabase = getSupabase();
-    const { data } = await supabase.from("CampaignTranslation").select("*").eq("campaignId", campaignId).eq("locale", locale).maybeSingle();
+    const { data } = await supabase.from("CampaignTranslation").select("campaignId, locale, title, summary, description").eq("campaignId", campaignId).eq("locale", locale).maybeSingle();
     return NextResponse.json({ translation: data || null });
 }
 export async function POST(req: NextRequest) {
@@ -21,14 +21,12 @@ export async function POST(req: NextRequest) {
         await requireRoutePermission(req);
     }
     catch(error) { return accessErrorResponse(error); }
-    const { campaignId, locale, title, summary, description, authorName, authorRole } = await req.json();
+    const { campaignId, locale, title, summary, description } = await req.json();
     if (!campaignId || !locale || !title)
         return NextResponse.json({ error: "Missing fields" }, { status: 400 });
     const supabase = getSupabase();
     const { data, error } = await supabase.from("CampaignTranslation").upsert({ campaignId, locale, title, summary: summary || "", description: description || "",
-        ...(authorName !== undefined ? { authorName } : {}),
-        ...(authorRole !== undefined ? { authorRole } : {}),
-        updatedAt: new Date().toISOString() }, { onConflict: "campaignId,locale" }).select("*").single();
+        updatedAt: new Date().toISOString() }, { onConflict: "campaignId,locale" }).select("campaignId, locale, title, summary, description").single();
     if (error)
         return NextResponse.json({ error: error.message }, { status: 500 });
     revalidatePath("/[locale]/campaigns/[slug]", "page");

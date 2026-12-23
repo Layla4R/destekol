@@ -44,7 +44,7 @@ export async function POST(req: NextRequest, { params }: {
         return NextResponse.json({ error: error.message }, { status: 500 });
     // Load campaign + settings in parallel
     const [{ data: campaign }, { data: settings }] = await Promise.all([
-        supabase.from("Campaign").select("title, slug").eq("id", params.id).maybeSingle(),
+        supabase.from("Campaign").select("title, slug").in("campaignStatus", ["ACTIVE","IN_PROGRESS","COMPLETED"]).eq("id", params.id).maybeSingle(),
         supabase.from("SiteSettings").select("siteName, contactEmail, primaryColor, accentColor").eq("id", "default").maybeSingle(),
     ]);
     const siteName = settings?.siteName || "Destekol Charitable Non-Profit Association";

@@ -22,6 +22,7 @@ export type PlanTextKey = typeof PLAN_FIELDS[number][0];
 export type PlanLocale = typeof PLAN_LOCALES[number];
 export type PlanText = Record<PlanTextKey, string>;
 export interface CampaignPlan {
+  simplified?: boolean;
   version: string;
   state: typeof PLAN_STATES[number];
   targetBeneficiaries: number | null;
@@ -44,6 +45,7 @@ const date = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test
 export function readCampaignPlan(input: unknown): CampaignPlan {
   const p = input && typeof input === 'object' ? input as any : {};
   const result = emptyCampaignPlan();
+  result.simplified = p.simplified === true;
   result.version = text(p.version, 100);
   result.state = PLAN_STATES.includes(p.state) ? p.state : 'UNSPECIFIED';
   result.targetBeneficiaries = Number.isInteger(p.targetBeneficiaries) && p.targetBeneficiaries > 0 ? p.targetBeneficiaries : null;
@@ -61,6 +63,17 @@ export const budgetTotal = (plan: CampaignPlan) => plan.budget.reduce((sum, row)
 export function campaignPlanErrors(plan: CampaignPlan, goal: number, category: string): string[] {
   const errors: string[] = [];
   if (!Number.isFinite(goal) || goal <= 0) errors.push('The fundraising goal must be positive.');
+  if (plan.simplified) {
+    if (!plan.targetBeneficiaries) errors.push('Enter the target beneficiary count.');
+    if (plan.implementationStart && plan.implementationEnd && plan.implementationEnd < plan.implementationStart) errors.push('Check the planned dates.');
+    if (!plan.budget.length || plan.budget.some(r => !Number.isFinite(r.quantity) || r.quantity <= 0 || !Number.isFinite(r.unitCost) || r.unitCost < 0 || Math.abs(Math.round(r.unitCost*100)-r.unitCost*100)>0.00001)) errors.push('Check unit cost and quantity.');
+    if (Math.round(budgetTotal(plan)*100)!==Math.round(goal*100)) errors.push('The budget must match the fundraising goal.');
+    for (const locale of PLAN_LOCALES) {
+      const t = plan.texts[locale];
+      if (!t.location || !t.beneficiaryUnit || (category==='medical' && !t.healthReview)) errors.push(locale + ' — complete location, beneficiary unit and any medical review.');
+    }
+    return errors;
+  }
   if (!plan.version || !plan.internalReference) errors.push('Add the plan version and internal approved project reference.');
   if (plan.state === 'UNSPECIFIED') errors.push('Select the actual campaign phase.');
   if (!plan.targetBeneficiaries) errors.push('Enter the target beneficiary count.');

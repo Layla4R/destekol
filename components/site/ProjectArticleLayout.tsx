@@ -1,3 +1,5 @@
+import {DESTEKOL_LEGAL_NAME} from "@/lib/public-contact";
+import {campaignCopy} from "@/lib/campaign-copy";
 import ConsentEmbed from "@/components/site/ConsentEmbed";
 import Icon from "@/components/icons";
 import { normalizeDestekolBrandCopy } from "@/lib/destekol-brand-copy";
@@ -18,8 +20,6 @@ interface ProjectArticleLayoutProps {
         videoUrl?: string | null;
         publishedAtISO: string;
         updatedAtISO: string;
-        authorName: string;
-        trustBadge: string;
     };
     context: {
         locale: string;
@@ -44,7 +44,6 @@ export default function ProjectArticleLayout({ data, context, hideHeader = false
     data = normalizePublicContact(normalizeDestekolBrandCopy(data, context.locale), officialEmail(isDestekol));
     const { locale, dict, isAr, backLink, backText, categoryLabel, donateUrl } = context;
     const youtubeEmbed = getYouTubeEmbedUrl(data.videoUrl);
-    const txtWrittenBy = locale === "en" ? "Supervised by:" : locale === "tr" ? "Sorumlu:" : locale === "fr" ? "Supervisé par:" : "إشراف وتوثيق:";
     const txtPublishedAt = locale === "en" ? "Published:" : locale === "tr" ? "Yayınlanma:" : locale === "fr" ? "Publié:" : "تاريخ التوثيق:";
     // تحسينات مظهر النصوص والعناوين H1, H2, H3
     const renderFormattedBody = (content: string) => {
@@ -95,23 +94,22 @@ export default function ProjectArticleLayout({ data, context, hideHeader = false
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 text-sm shadow-sm">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 font-bold text-brand">
-              <Icon name="shield-check" size={20}/>
+              <Icon name="file-text" size={20}/>
             </div>
             <div>
               <p className="font-bold text-slate-900 text-sm">
-                {txtWrittenBy} <span className="text-brand">{data.authorName}</span>
+                {campaignCopy(locale).publisher} · <Link className="text-brand" href={`/${locale}/about`}>{DESTEKOL_LEGAL_NAME}</Link>
               </p>
-              <p className="text-xs text-slate-500 mt-0.5">{data.trustBadge}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-4">
-            <span className="text-xs sm:text-sm font-semibold text-slate-600">
+            {data.publishedAtISO&&<span className="text-xs sm:text-sm font-semibold text-slate-600">
               {txtPublishedAt}{" "}
               <time dateTime={data.publishedAtISO} className="text-slate-900">
                 {new Date(data.publishedAtISO).toLocaleDateString(locale)}
               </time>
-            </span>
+            </span>}
             {donateUrl && (<Link href={donateUrl} className="px-6 py-2.5 bg-brand hover:bg-brand/90 text-white font-bold rounded-xl text-sm transition-all shadow-md hover:shadow-lg">
                 {dict["campaign.donate"] || (isAr ? "تبرع الآن للمشروع" : "Donate Now")}
               </Link>)}

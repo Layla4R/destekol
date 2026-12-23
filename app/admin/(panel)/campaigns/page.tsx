@@ -12,7 +12,7 @@ interface Campaign {
     goalAmount: string;
     raisedAmount: string;
     donorCount: number;
-    isActive: boolean;
+    campaignStatus:string; fundraisingStatus:string;
     isFeatured: boolean;
     isZakatable?: boolean;
     country?: string;
@@ -52,7 +52,7 @@ export default function AdminCampaignsList() {
         setLoading(false);
     }
     useEffect(() => { load(); }, []);
-    async function toggle(id: string, key: "isActive" | "isFeatured", value: boolean) {
+    async function toggle(id: string, key: "isFeatured", value: boolean) {
         setCampaigns(p => p.map(c => c.id === id ? { ...c, [key]: value } : c));
         try {
             const res = await adminFetch(`/api/admin/campaigns/${id}`, {
@@ -66,42 +66,29 @@ export default function AdminCampaignsList() {
         }
     }
     async function remove(id: string, title: string) {
-        if (!confirm(`Delete "${title}"? This cannot be undone.`))
+        if (!confirm(`Cancel "${title}" and close fundraising? History will be kept.`))
             return;
         try {
             const res = await adminFetch(`/api/admin/campaigns/${id}`, { method: "DELETE" });
             if (!res.ok) {
                 const d = await res.json().catch(() => ({}));
-                toast(d.error || "Failed to delete", "error");
+                toast(d.error || "Failed to cancel", "error");
                 return;
             }
-            setCampaigns(p => p.filter(c => c.id !== id));
-            toast("Campaign deleted successfully.");
+            await load();
+            toast("Campaign cancelled successfully.");
         }
         catch {
-            toast("Network error — could not delete.", "error");
+            toast("Network error — could not cancel.", "error");
         }
     }
     function toggleSelect(id: string) {
         setSelected(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
     }
-    async function bulkSetActive(active: boolean) {
+    async function bulkCancel() {
         if (!selected.size)
             return;
-        setBulkLoading(true);
-        const ids = [...selected];
-        setCampaigns(p => p.map(c => ids.includes(c.id) ? { ...c, isActive: active } : c));
-        await Promise.allSettled(ids.map(id => adminFetch(`/api/admin/campaigns/${id}`, { method: "PATCH", body: JSON.stringify({ isActive: active }) })));
-        setSelected(new Set());
-        setBulkLoading(false);
-    }
-    async function bulkDelete() {
-        if (!selected.size)
-            return;
-        if (!confirm(`Delete ${selected.size} campaign(s)? This cannot be undone.`))
-            return;
-        if (!confirm(`Delete ${selected.size} campaign(s)? This cannot be undone.`))
-            return;
+        if (!confirm(`Cancel ${selected.size} campaigns and close fundraising? Records will remain available.`))return;
         setBulkLoading(true);
         const ids = [...selected];
         const results = await Promise.allSettled(ids.map(id => adminFetch(`/api/admin/campaigns/${id}`, { method: "DELETE" }).then(async (r) => {
@@ -111,12 +98,11 @@ export default function AdminCampaignsList() {
             }
             return id;
         })));
-        const deleted = results.filter(r => r.status === "fulfilled").map(r => (r as any).value);
         const failed = results.filter(r => r.status === "rejected");
-        setCampaigns(p => p.filter(c => !deleted.includes(c.id)));
+        await load();
         if (failed.length > 0) {
             const reasons = [...new Set(failed.map(r => (r as any).reason?.message || "Failed"))];
-            toast(`${failed.length} campaign(s) not deleted: ${reasons.join("; ")}`, "error");
+            toast(`${failed.length} campaign(s) not cancelled: ${reasons.join("; ")}`, "error");
         }
         setSelected(new Set());
         setBulkLoading(false);
@@ -152,9 +138,7 @@ export default function AdminCampaignsList() {
       {selected.size > 0 && (<div className="flex items-center gap-3 mb-4 px-4 py-3 bg-brand/5 border border-brand/20 rounded-xl">
           <span className="text-sm font-semibold text-brand">{selected.size} selected</span>
           <div className="flex gap-2 ms-auto">
-            <button onClick={() => bulkSetActive(true)} disabled={bulkLoading} className="text-xs font-bold bg-success/10 text-success border border-success/20 rounded-lg px-3 py-1.5 transition">Activate All</button>
-            <button onClick={() => bulkSetActive(false)} disabled={bulkLoading} className="text-xs font-bold bg-warning/10 text-warning border border-warning/20 rounded-lg px-3 py-1.5 transition">Deactivate All</button>
-            <button onClick={bulkDelete} disabled={bulkLoading} className="text-xs font-bold bg-danger/10 text-danger border border-danger/20 rounded-lg px-3 py-1.5 transition">Delete Selected</button>
+            <button onClick={bulkCancel} disabled={bulkLoading} className="text-xs font-bold bg-danger/10 text-danger border border-danger/20 rounded-lg px-3 py-1.5 transition">Cancel campaigns</button>
             <button onClick={() => setSelected(new Set())} className="text-xs text-muted hover:text-ink transition">Cancel</button>
           </div>
         </div>)}
@@ -167,7 +151,7 @@ export default function AdminCampaignsList() {
       {loading ? (<div className="bg-white rounded-2xl border border-line p-16 text-center">
           <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-3"/>
           <p className="text-muted text-sm">Loading campaigns…</p>
-        </div>) : (<div className="bg-white rounded-2xl border border-line overflow-hidden">
+        </div>) : (<div className="bg-white rounded-2xl border border-line overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-dashbg border-b border-line text-muted text-xs uppercase tracking-wider">
               <tr>
@@ -218,20 +202,19 @@ export default function AdminCampaignsList() {
                       </button>
                     </td>
                     <td className="py-3 px-4">
-                      <button onClick={() => toggle(c.id, "isActive", !c.isActive)} className={`text-xs font-bold rounded-full px-2.5 py-1 transition ${c.isActive ? "bg-success/10 text-success hover:bg-success/20" : "bg-muted/10 text-muted hover:bg-muted/20"}`}>
-                        {c.isActive ? "Active" : "Inactive"}
-                      </button>
+                      <span className="text-xs font-bold text-brand">{c.campaignStatus.replace('_',' ')}</span>
+                      <p className="text-xs text-muted">{c.fundraisingStatus}</p>
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2 justify-end">
                         <Link href={`/admin/campaigns/${c.id}`} className="flex items-center gap-1.5 text-xs font-bold bg-brand text-white rounded-lg px-3 py-1.5 hover:bg-brand-dark transition">
                           <Icon name="layers" size={12}/> Edit
                         </Link>
-                        <a href={`/campaigns/${c.slug}`} target="_blank" className="flex items-center gap-1 text-xs border border-line text-muted rounded-lg px-2.5 py-1.5 hover:border-brand hover:text-brand transition">
+                        {['ACTIVE','IN_PROGRESS','COMPLETED'].includes(c.campaignStatus)&&<a href={`/campaigns/${c.slug}`} target="_blank" className="flex items-center gap-1 text-xs border border-line text-muted rounded-lg px-2.5 py-1.5 hover:border-brand hover:text-brand transition">
                           <Icon name="globe" size={12}/>
-                        </a>
-                        <button onClick={() => remove(c.id, c.title)} className="flex items-center gap-1 text-xs border border-line text-muted rounded-lg px-2.5 py-1.5 hover:border-danger hover:text-danger transition">
-                          <Icon name="trash" size={12}/>
+                        </a>}
+                        <button aria-label="Cancel campaign" disabled={c.campaignStatus==="CANCELLED"} onClick={() => remove(c.id, c.title)} className="flex items-center gap-1 text-xs border border-line text-muted rounded-lg px-2.5 py-1.5 hover:border-danger hover:text-danger transition">
+                          <Icon name="x" size={12}/>
                         </button>
                       </div>
                     </td>

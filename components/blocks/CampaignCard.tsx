@@ -1,4 +1,5 @@
 "use client";
+import { campaignCopy, campaignCountry } from '@/lib/campaign-copy';
 import PaymentCheckout from "@/components/site/PaymentCheckout";
 import { getMonthlyImpactMessage } from '@/lib/monthly-donation-copy';
 import Icon from "@/components/icons";
@@ -8,6 +9,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 interface Props {
+    campaignStatus?: "ACTIVE"|"IN_PROGRESS";
     id?: string;
     slug: string;
     title: string;
@@ -25,7 +27,7 @@ interface Props {
     amounts?: number[];
     defaultAmount?: number;
 }
-export default function CampaignCard({ id, slug, title, summary, coverImage, goalAmount, raisedAmount, donorCount, category, country, locale = "ar", dict = {}, variant = "default", currency = "USD", amounts = [], defaultAmount = 0 }: Props) {
+export default function CampaignCard({ campaignStatus, id, slug, title, summary, coverImage, goalAmount, raisedAmount, donorCount, category, country, locale = "ar", dict = {}, variant = "default", currency = "USD", amounts = [], defaultAmount = 0 }: Props) {
     const [amount, setAmount] = useState(defaultAmount || amounts[0] || 0);
     const [custom, setCustom] = useState("");
     const [frequency, setFrequency] = useState<"one_time" | "monthly">("one_time");
@@ -195,13 +197,10 @@ export default function CampaignCard({ id, slug, title, summary, coverImage, goa
     if (variant === "destekol") {
         const validAmount = Number.isFinite(finalAmount) && finalAmount >= 1 && (custom === "" || (Number.isFinite(Number(custom)) && Number(custom) >= 1));
         const labels = ({ ar: { goal: 'الهدف', raised: 'تم جمعه', remaining: 'المتبقي', donors: 'متبرع', support: 'ادعم الآن', country: 'البلد', unknown: 'غير محدد' }, en: { goal: 'Goal', raised: 'Raised', remaining: 'Remaining', donors: 'donors', support: 'Support now', country: 'Country', unknown: 'Not specified' }, fr: { goal: 'Objectif', raised: 'Collecté', remaining: 'Restant', donors: 'donateurs', support: 'Soutenir', country: 'Pays', unknown: 'Non précisé' }, tr: { goal: 'Hedef', raised: 'Toplanan', remaining: 'Kalan', donors: 'bağışçı', support: 'Şimdi Destek Ol', country: 'Ülke', unknown: 'Belirtilmedi' } } as Record<string, { goal: string; raised: string; remaining: string; donors: string; support: string; country: string; unknown: string }>)[locale] || { goal: 'Goal', raised: 'Raised', remaining: 'Remaining', donors: 'donors', support: 'Support now', country: 'Country', unknown: 'Not specified' };
-        let countryLabel = country || labels.unknown;
-        if (country === 'غزة' || country?.toLowerCase() === 'gaza') countryLabel = ({ ar: 'غزة', en: 'Gaza', fr: 'Gaza', tr: 'Gazze' } as Record<string,string>)[locale] || 'Gaza';
-        if (country && /^[A-Za-z]{2}$/.test(country)) { try { countryLabel = new Intl.DisplayNames([locale], { type: 'region' }).of(country.toUpperCase()) || country; } catch {} }
         const donationUrl = `/${locale}/donate?${new URLSearchParams({ ...(id ? { campaign: id } : {}), amount: String(finalAmount), freq: frequency === 'monthly' ? 'MONTHLY' : 'ONE_TIME' })}`;
         const money = (value: number) => locale === "ar" && currency === "USD"
-            ? `$${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value)}`
-            : new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
+            ? `$${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(value)}`
+            : new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(value);
         const currencySymbol = locale === "ar" && currency === "USD"
             ? "$"
             : new Intl.NumberFormat(locale, { style: "currency", currency }).formatToParts(0).find(p => p.type === "currency")?.value;
@@ -210,8 +209,10 @@ export default function CampaignCard({ id, slug, title, summary, coverImage, goa
         {coverImage && !imgError ? <Image src={coverImage} alt={title} fill sizes="(max-width: 767px) 100vw, 33vw" className="object-cover" onError={() => setImgError(true)}/> : <Icon name="hand-heart" size={42}/>}
       </Link>
       <div className="dc-body">
-        <div className="dc-meta"><span><Icon name={cat.icon} size={13}/>{cat.label}</span><span title={labels.country}><Icon name="map-pin" size={13}/>{countryLabel}</span></div>
+        <div className="dc-meta"><span><Icon name={cat.icon} size={13}/>{cat.label}</span><span title={labels.country}><Icon name="map-pin" size={13}/>{campaignCountry(country||null,locale)||labels.unknown}</span></div>
+        {campaignStatus&&<span className="text-sm font-bold text-brand">{campaignCopy(locale)[campaignStatus]}</span>}
         <Link href={prefix + "/campaigns/" + slug}><h3>{title}</h3><p>{summary}</p></Link>
+        {campaignStatus==='IN_PROGRESS'&&<Link href={prefix+'/campaigns/'+slug+'#updates'} className="text-sm underline text-brand">{campaignCopy(locale).updates}</Link>}
         <dl className="dc-funding">{[[labels.goal,safeGoal],[labels.raised,safeRaised],[labels.remaining,Math.max(0,safeGoal-safeRaised)]].map(([label,value]) => <div key={String(label)}><dt>{label}</dt><dd>{money(Number(value))}</dd></div>)}</dl>
         <div className="dc-progress" role="progressbar" aria-label={title} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: pct + "%" }}/></div>
         <div className="dc-totals"><b>{pct}%</b><span><strong>{money(safeRaised)}</strong> / {money(safeGoal)}</span></div>

@@ -1,3 +1,5 @@
+import {campaignCopy} from "@/lib/campaign-copy";
+import {DESTEKOL_LEGAL_NAME} from "@/lib/public-contact";
 import ConsentEmbed from "@/components/site/ConsentEmbed";
 import { getCmsBranding } from "@/lib/cms-branding";
 import Icon from "@/components/icons";
@@ -20,24 +22,9 @@ function cleanText(value: unknown): string {
         .replace(/\s+/g, " ")
         .trim();
 }
-function parseAdminDateToISO(dateVal: any): string {
-    if (!dateVal)
-        return new Date().toISOString();
-    const parsed = new Date(dateVal);
-    if (!isNaN(parsed.getTime())) {
-        return parsed.toISOString();
-    }
-    try {
-        const str = String(dateVal).trim();
-        const match = str.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-        if (match) {
-            const [, month, day, year] = match;
-            return new Date(`${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`).toISOString();
-        }
-    }
-    catch {
-    }
-    return new Date().toISOString();
+function parseAdminDateToISO(value:unknown) {
+    if(!value||typeof value!=='string'||isNaN(Date.parse(value)))return undefined;
+    return new Date(value).toISOString();
 }
 function getYouTubeEmbedUrl(url?: string | null): string | null {
     if (!url)
@@ -127,10 +114,10 @@ export async function generateMetadata({ params, }: {
     const image = post.coverImage || `${siteUrl}/brand/${"destekol-legal-logo-v5.png"}`;
     const title = cleanText(post.displayTitle);
     const description = cleanText(post.displayExcerpt) || cleanText(post.displayBody).slice(0, 160);
-    const rawPublishedDate = post.publishedAt || post.published_at || post.createdAt || post.created_at;
+    const rawPublishedDate = post.publishedAt || post.published_at;
     const publishedDateISO = parseAdminDateToISO(rawPublishedDate);
     const rawUpdatedDate = post.updatedAt || post.updated_at;
-    const updatedDateISO = rawUpdatedDate ? parseAdminDateToISO(rawUpdatedDate) : new Date().toISOString();
+    const updatedDateISO = parseAdminDateToISO(rawUpdatedDate);
     return {
         title,
         description,
@@ -185,14 +172,18 @@ export default async function NewsPostPage({ params, }: {
     const isEn = locale === "en";
     const isTr = locale === "tr";
     const isFr = locale === "fr";
-    const rawPublishedDate = post.publishedAt || post.published_at || post.createdAt || post.created_at;
+    const rawPublishedDate = post.publishedAt || post.published_at;
     const publishedDateISO = parseAdminDateToISO(rawPublishedDate);
     const rawUpdatedDate = post.updatedAt || post.updated_at;
-    const updatedDateISO = rawUpdatedDate ? parseAdminDateToISO(rawUpdatedDate) : new Date().toISOString();
+    const updatedDateISO = parseAdminDateToISO(rawUpdatedDate);
     const youtubeEmbed = getYouTubeEmbedUrl(displayVideoUrl);
-    const txtWrittenBy = isEn ? "Written & Verified by:" : isTr ? "Yazan & Doğrulayan:" : isFr ? "Rédigé et vérifié par:" : "حرره ووثّقه:";
-    const txtAuthorName = post.authorName || post.author_name || "";
-    const txtTrustBadge = post.authorRole || post.author_role || "";
+    const copy=campaignCopy(locale);
+    const db=getSupabase();
+    const {data:related}=await db.from("Campaign").select("id,slug,title").contains("newsIds",[post.id]).in("campaignStatus",["ACTIVE","IN_PROGRESS","COMPLETED"]);
+    if(related?.length&&locale!=="ar"){
+      const {data}=await db.from("CampaignTranslation").select("campaignId,title").in("campaignId",related.map(c=>c.id)).eq("locale",locale);
+      for(const c of related)c.title=data?.find(t=>t.campaignId===c.id)?.title||c.title;
+    }
     const txtPublishedAt = isEn ? "Published:" : isTr ? "Yayınlanma:" : isFr ? "Publié:" : "تاريخ النشر:";
     const txtUpdatedAt = isEn ? "Last Updated:" : isTr ? "Son Güncelleme:" : isFr ? "Dernière mise à jour:" : "آخر تحديث:";
     const pageUrl = `${siteUrl}/${locale}/news/${post.slug}`;
@@ -236,17 +227,11 @@ export default async function NewsPostPage({ params, }: {
             "@type": "WebPage",
             "@id": pageUrl,
         },
-        author: {
-            "@type": "Organization",
-            name: txtAuthorName,
-            url: `${siteUrl}/${locale}/about`,
-        },
+        about:related?.map(c=>({"@type":"WebPage",name:c.title,url:siteUrl+'/'+locale+'/campaigns/'+c.slug})),
         publisher: {
             "@type": "Organization",
             "@id": `${siteUrl}/#organization`,
-            name: ((await getCmsBranding(locale)).siteName || ""),
-            ...({}),
-            iso6523Code: "",
+            name: DESTEKOL_LEGAL_NAME,
             url: siteUrl,
             logo: {
                 "@type": "ImageObject",
@@ -292,15 +277,7 @@ export default async function NewsPostPage({ params, }: {
 
       {/* Title Header */}
       <header className="max-w-4xl mb-6">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand mb-2">
-          <span className="w-2 h-2 rounded-full bg-brand animate-pulse"/>
-          <span>{isAr ? "تقرير ميداني حصري" : "Field Coverage"}</span>
-        </div>
-
-        {/* 🌟 تعديل الخط لمنع التداخل والقطع */}
-        {false}
-
-        {/* E-E-A-T Visible Dates & Author Metadata Bar */}
+        {related?.map(c=><Link key={c.id} className="block my-3 text-brand underline" href={`/${locale}/campaigns/${c.slug}`}>{copy.campaign} · {c.title}</Link>)}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-xs">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 font-bold text-brand">
@@ -308,25 +285,24 @@ export default async function NewsPostPage({ params, }: {
             </div>
             <div>
               <p className="font-bold text-slate-900">
-                {txtWrittenBy} <span className="text-brand">{txtAuthorName}</span>
+                {copy.publisher} · <Link className="text-brand" href={`/${locale}/about`}>{DESTEKOL_LEGAL_NAME}</Link>
               </p>
-              <p className="text-[11px] text-slate-500">{txtTrustBadge}</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
-            <span>
+            {publishedDateISO&&<span>
               {txtPublishedAt}{" "}
               <time dateTime={publishedDateISO}>
                 {new Date(publishedDateISO).toLocaleDateString(locale)}
               </time>
-            </span>
-            <span>
+            </span>}
+            {updatedDateISO&&<span>
               {txtUpdatedAt}{" "}
               <time dateTime={updatedDateISO}>
                 {new Date(updatedDateISO).toLocaleDateString(locale)}
               </time>
-            </span>
+            </span>}
           </div>
         </div>
       </header>

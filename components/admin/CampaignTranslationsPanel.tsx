@@ -13,12 +13,10 @@ interface Props {
     baseTitle: string;
     baseSummary: string;
     baseDescription: string;
-    baseAuthorName: string;
-    baseAuthorRole: string;
 }
-export default function CampaignTranslationsPanel({ campaignId, baseTitle, baseSummary, baseDescription, baseAuthorName, baseAuthorRole }: Props) {
+export default function CampaignTranslationsPanel({ campaignId, baseTitle, baseSummary, baseDescription }: Props) {
     const [activeLocale, setActiveLocale] = useState("en");
-    const [form, setForm] = useState({ title: "", summary: "", description: "", authorName: "", authorRole: "" });
+    const [form, setForm] = useState({ title: "", summary: "", description: "" });
     const [loading, setLoading] = useState(false);
     const [loadingLocale, setLoadingLocale] = useState(false);
     const [translating, setTranslating] = useState(false);
@@ -34,17 +32,17 @@ export default function CampaignTranslationsPanel({ campaignId, baseTitle, baseS
             const res = await adminFetch(`/api/admin/campaigns/translations?campaignId=${campaignId}&locale=${locale}`);
             const d = await res.json();
             if (d.translation) {
-                setForm({ title: d.translation.title, summary: d.translation.summary, description: d.translation.description, authorName: d.translation.authorName || "", authorRole: d.translation.authorRole || "" });
+                setForm({ title: d.translation.title, summary: d.translation.summary, description: d.translation.description });
                 setHasTranslation(true);
             }
             else {
                 // Pre-fill with base (Arabic) as starting point
-                setForm({ title: baseTitle, summary: baseSummary, description: baseDescription, authorName: "", authorRole: "" });
+                setForm({ title: baseTitle, summary: baseSummary, description: baseDescription });
                 setHasTranslation(false);
             }
         }
         catch {
-            setForm({ title: baseTitle, summary: baseSummary, description: baseDescription, authorName: "", authorRole: "" });
+            setForm({ title: baseTitle, summary: baseSummary, description: baseDescription });
         }
         finally {
             setLoadingLocale(false);
@@ -106,7 +104,7 @@ export default function CampaignTranslationsPanel({ campaignId, baseTitle, baseS
             method: "DELETE", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ campaignId, locale: activeLocale }),
         });
-        setForm({ title: baseTitle, summary: baseSummary, description: baseDescription, authorName: "", authorRole: "" });
+        setForm({ title: baseTitle, summary: baseSummary, description: baseDescription });
         setHasTranslation(false);
         setStatus({ ok: true, msg: "Translation deleted. Falls back to Arabic." });
     }
@@ -152,14 +150,6 @@ export default function CampaignTranslationsPanel({ campaignId, baseTitle, baseS
 
       {/* Form */}
       <div className="space-y-4">
-        <div>
-          <label htmlFor="campaign-reviewer" className="block text-xs text-muted font-semibold uppercase tracking-wider mb-1.5">Reviewer name / team</label>
-          <input id="campaign-reviewer" value={form.authorName} placeholder={baseAuthorName} onChange={e => { setIsDirty(true); setForm(f => ({ ...f, authorName: e.target.value })); }} className={inp}/>
-        </div>
-        <div>
-          <label htmlFor="campaign-reviewer-role" className="block text-xs text-muted font-semibold uppercase tracking-wider mb-1.5">Reviewer role / organisation description</label>
-          <input id="campaign-reviewer-role" value={form.authorRole} placeholder={baseAuthorRole} onChange={e => { setIsDirty(true); setForm(f => ({ ...f, authorRole: e.target.value })); }} className={inp}/>
-        </div>
         <div>
           <label className="block text-xs text-muted font-semibold uppercase tracking-wider mb-1.5">Title *</label>
           <input value={form.title} onChange={e => { setIsDirty(true); setForm(f => ({ ...f, title: e.target.value })); }} className={inp}/>

@@ -94,8 +94,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      */
     const { data: campaigns } = await supabase
         .from("Campaign")
-        .select("slug, updatedAt")
-        .eq("isPublished", true);
+        .select("slug, updatedAt, publishedAt")
+        .in("campaignStatus", ["ACTIVE", "IN_PROGRESS", "COMPLETED"]);
     if (campaigns?.length) {
         for (const campaign of campaigns) {
             if (!campaign.slug) {
@@ -104,7 +104,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             for (const locale of locales) {
                 urls.push({
                     url: `${SITE_URL}/${locale}/campaigns/${campaign.slug}`,
-                    lastModified: campaign.updatedAt || now,
+                    lastModified: campaign.updatedAt || campaign.publishedAt || undefined,
                     changeFrequency: "daily",
                     priority: 0.9,
                 });
@@ -127,8 +127,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
                 urls.push({
                     url: `${SITE_URL}/${locale}/news/${post.slug}`,
                     lastModified: post.updatedAt ||
-                        post.publishedAt ||
-                        now,
+                        post.publishedAt || undefined,
                     changeFrequency: "monthly",
                     priority: 0.8,
                 });

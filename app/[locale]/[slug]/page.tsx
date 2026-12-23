@@ -301,10 +301,8 @@ export default async function DynamicPage({ params, }: {
                 secondaryImage: page.secondaryImage || null,
                 gallery: page.gallery || [],
                 videoUrl: page.videoUrl || null,
-                publishedAtISO: page.createdAt || new Date().toISOString(),
+                publishedAtISO: page.createdAt,
                 updatedAtISO: page.updatedAt || new Date().toISOString(),
-                authorName: isAr ? "فريق المتابعة والتوثيق الميداني" : "Field Monitoring Team",
-                trustBadge: "",
             }} context={{
                 locale,
                 dict,
@@ -436,7 +434,7 @@ export default async function DynamicPage({ params, }: {
       {false}
       {(<DestekolPageIntro locale={locale} title={displayTitle} description={displaySubtitle}/>)}
 
-      
+
 
       <div className="bg-white py-6">
         {hasCustomSections ? (sections.map((section, index) => (<BlockRenderer key={section.id} section={section} context={{

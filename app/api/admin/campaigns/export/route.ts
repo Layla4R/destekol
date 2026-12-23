@@ -9,13 +9,13 @@ export async function GET(req: Request) {
     try { await requireRoutePermission(req); } catch(error) { return accessErrorResponse(error); }
     const supabase = getSupabase();
     const { data } = await supabase.from("Campaign").select("*").order("createdAt", { ascending: false }).limit(10000);
-    const headers = ["ID", "Title", "Slug", "Category", "Country", "Goal", "Raised", "Donors", "Active", "Featured", "Zakatable", "Default Amount", "Created"];
+    const headers = ["ID", "Title", "Slug", "Category", "Country", "Goal", "Raised", "Donors", "Campaign Status", "Fundraising Status", "Featured", "Zakatable", "Default Amount", "Created"];
     const rows = (data || []).map((c: any) => [
         c.id, c.title || "", c.slug || "", c.category || "", c.country || "",
         Number(c.goalAmount || 0).toFixed(2),
         Number(c.raisedAmount || 0).toFixed(2),
         Number(c.donorCount || 0),
-        c.isActive ? "Yes" : "No", c.isFeatured ? "Yes" : "No",
+        c.campaignStatus, c.fundraisingStatus, c.isFeatured ? "Yes" : "No",
         c.isZakatable ? "Yes" : "No",
         Number(c.defaultAmount || 25).toFixed(2),
         new Date(c.createdAt).toISOString(),

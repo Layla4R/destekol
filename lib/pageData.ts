@@ -10,6 +10,7 @@ export interface PageData {
     updatedAt?: string;
 }
 export interface CampaignLite {
+    campaignStatus?:"ACTIVE"|"IN_PROGRESS";
     currency?: string;
     id: string;
     slug: string;
@@ -81,8 +82,8 @@ export async function getCampaignsLite(locale = "ar"): Promise<CampaignLite[]> {
     try {
         const { data: campaigns } = await supabase
             .from("Campaign")
-            .select("id, slug, title, summary, description, coverImage, goalAmount, raisedAmount, donorCount, defaultAmount, category, country, isFeatured, currency")
-            .eq("isActive", true)
+            .select("id, slug, title, summary, description, coverImage, goalAmount, raisedAmount, donorCount, defaultAmount, category, country, isFeatured, currency, campaignStatus")
+            .eq("isActive", true).or(`endDate.is.null,endDate.gt.${new Date().toISOString()}`)
             .order("isFeatured", { ascending: false })
             .limit(6);
         if (!campaigns || campaigns.length === 0)

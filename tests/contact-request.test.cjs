@@ -28,6 +28,6 @@ test('an active lease or a sent notification prevents duplicate sending',async()
  const helper=load('lib/contact-notifications.ts',{'./supabase':{getSupabase:()=>({rpc:async()=>({data:[],error:null})})},'./public-contact':{},'./mailer':{sendContactNotification(){assert.fail('No duplicate mail')}}});assert.equal(await helper.notifyContact('fixture',true),'PENDING');
 });
 test('SMTP rejection is not reported as delivery',async()=>{
- const mailer=load('lib/mailer.ts',{'./request-site':{getRequestSite:()=>({url:'https://destekol.org'}),siteEnv:()=>undefined},'./supabase':{getSupabaseOrNull:()=>({from:()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:{smtpUser:'fixture-only',smtpPassword:'fixture-only',smtpFrom:'fixture@destekol.test'}})})})},nodemailer:{createTransport:()=>({sendMail:async()=>({accepted:[],rejected:['fixture@destekol.test']})})}});
+ const mailer=load('lib/mailer.ts',{'./donor-email-copy':load('lib/donor-email-copy.ts',{'./locales':load('lib/locales.ts')}),'./request-site':{getRequestSite:()=>({url:'https://destekol.org'}),siteEnv:()=>undefined},'./supabase':{getSupabaseOrNull:()=>({from:()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:{smtpUser:'fixture-only',smtpPassword:'fixture-only',smtpFrom:'fixture@destekol.test'}})})})},nodemailer:{createTransport:()=>({sendMail:async()=>({accepted:[],rejected:['fixture@destekol.test']})})}});
  assert.equal(await mailer.sendMail({to:'fixture@destekol.test',subject:'Fixture',html:'Fixture'}),false);
 });

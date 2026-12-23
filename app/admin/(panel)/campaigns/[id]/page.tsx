@@ -1,3 +1,4 @@
+import CampaignImpactEditor from "@/components/admin/CampaignImpactEditor";
 import CampaignForm from "@/components/admin/CampaignForm";
 import CampaignTranslationsPanel from "@/components/admin/CampaignTranslationsPanel";
 import CampaignUpdatesPanel from "@/components/admin/CampaignUpdatesPanel";
@@ -20,12 +21,13 @@ export default async function EditCampaignPage({ params }: {
         redirect("/admin/login");
     }
     const supabase = getSupabase();
-    const [{ data: campaign }, { data: updates }, { data: topDonations }] = await Promise.all([
+    const [{ data: campaign }, { data: updates }, { data: topDonations },{data:news}] = await Promise.all([
         supabase.from("Campaign").select("*").eq("id", params.id).maybeSingle(),
         supabase.from("CampaignUpdate").select("*").eq("campaignId", params.id).order("createdAt", { ascending: false }),
         supabase.from("Donation").select("id, donorName, donorEmail, amount, currency, isAnonymous, createdAt, status")
             .eq("campaignId", params.id).eq("status", "COMPLETED")
             .order("amount", { ascending: false }).limit(10),
+        supabase.from("NewsPost").select("id,title").eq("isPublished",true).order("publishedAt",{ascending:false}),
     ]);
     if (!campaign)
         notFound();
@@ -38,36 +40,26 @@ export default async function EditCampaignPage({ params }: {
           </Link>
           <div>
             <h1 className="font-display text-2xl font-extrabold text-ink">Edit Campaign</h1>
-            <p className="text-xs text-muted">Manage campaign settings, EEAT trust signals, translations, and updates</p>
+            <p className="text-xs text-muted">Manage publication, fundraising, project impact and translations</p>
           </div>
         </div>
-        <a href={`${process.env.NEXT_PUBLIC_SITE_URL || ""}/campaigns/${campaign.slug}`} target="_blank" className="flex items-center gap-2 text-xs font-bold border border-line text-muted rounded-xl px-4 py-2.5 hover:border-brand hover:text-brand transition bg-white">
+        {['ACTIVE','IN_PROGRESS','COMPLETED'].includes(campaign.campaignStatus)&&<a href={`${process.env.NEXT_PUBLIC_SITE_URL || ""}/campaigns/${campaign.slug}`} target="_blank" className="flex items-center gap-2 text-xs font-bold border border-line text-muted rounded-xl px-4 py-2.5 hover:border-brand hover:text-brand transition bg-white">
           <Icon name="globe" size={14}/> View Live
-        </a>
+        </a>}
       </div>
 
       {/* Main Campaign Edit Form */}
-      <CampaignForm initial={{
-            id: campaign.id, title: campaign.title, slug: campaign.slug,
-            summary: campaign.summary, description: campaign.description,
-            coverImage: campaign.coverImage, goalAmount: campaign.goalAmount,
-            defaultAmount: campaign.defaultAmount, category: campaign.category,
-            country: campaign.country, isActive: campaign.isActive,
-            isFeatured: campaign.isFeatured, isZakatable: campaign.isZakatable,
-            authorName: campaign.authorName, authorRole: campaign.authorRole,
-            publishedAt: campaign.publishedAt,
-            projectPlan: campaign.projectPlan, currency: campaign.currency,
-            gallery: campaign.gallery,
-        }}/>
+      <CampaignForm news={news??[]} initial={campaign}/>
+      <CampaignImpactEditor key={campaign.revision} id={campaign.id} revision={campaign.revision} status={campaign.campaignStatus} currency={campaign.currency} draft={campaign.impactDraft} published={campaign.publishedImpact}/>
 
       {/* Content Translations */}
-      <CampaignTranslationsPanel campaignId={campaign.id} baseTitle={campaign.title} baseSummary={campaign.summary} baseDescription={campaign.description} baseAuthorName={campaign.authorName || ""} baseAuthorRole={campaign.authorRole || ""}/>
+      <CampaignTranslationsPanel campaignId={campaign.id} baseTitle={campaign.title} baseSummary={campaign.summary} baseDescription={campaign.description}/>
 
       {/* Campaign Updates */}
       <CampaignUpdatesPanel campaignId={params.id} updates={updates || []} donorCount={campaign.donorCount || 0}/>
 
       {/* Top Donors Table */}
-      {topDonations && topDonations.length > 0 && (<div className="bg-white rounded-2xl border border-line overflow-hidden shadow-sm">
+      {topDonations && topDonations.length > 0 && (<div className="bg-white rounded-2xl border border-line overflow-x-auto shadow-sm">
           <div className="flex items-center justify-between px-6 py-4 border-b border-line">
             <h2 className="font-display font-bold text-ink">Top Donors</h2>
             <Link href={`/admin/donations?campaign=${campaign.id}`} className="text-brand text-xs font-bold hover:underline">View all →</Link>

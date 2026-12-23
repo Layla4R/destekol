@@ -5,7 +5,7 @@ import { LOCALES,loadTranslations } from "@/lib/i18n";
 import { getRequestSite } from "@/lib/request-site";
 import { getSupabaseOrNull } from "@/lib/supabase";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 export const revalidate = 0;
 function cleanText(value: unknown): string {
     if (typeof value !== "string")
@@ -42,11 +42,11 @@ async function getProjectData(slug: string, locale: string) {
     // 1. البحث بجدول الصفحات Page
     const { data: page } = await supabase
         .from("Page")
-        .select("*")
+        .select("*").eq("isPublished", true)
         .in("slug", possibleSlugs)
         .maybeSingle();
     let project: any = null;
-    let isCampaign = false;
+
     if (page) {
         project = {
             id: page.id,
@@ -60,7 +60,7 @@ async function getProjectData(slug: string, locale: string) {
             secondaryImage: page.secondaryImage || null,
             gallery: parseGalleryImages(page.gallery),
             videoUrl: page.videoUrl || null,
-            publishedAt: page.createdAt || page.created_at || new Date().toISOString(),
+            publishedAt: page.createdAt || page.created_at,
             updatedAt: page.updatedAt || page.updated_at || new Date().toISOString(),
         };
     }
@@ -68,33 +68,17 @@ async function getProjectData(slug: string, locale: string) {
         // 2. البحث بجدول الحملات Campaign كبديل
         const { data: campaign } = await supabase
             .from("Campaign")
-            .select("*")
+            .select("slug").in("campaignStatus",["ACTIVE","IN_PROGRESS","COMPLETED"])
             .in("slug", possibleSlugs)
             .maybeSingle();
-        if (campaign) {
-            isCampaign = true;
-            project = {
-                id: campaign.id,
-                slug: campaign.slug,
-                title: campaign.title,
-                excerpt: campaign.description || campaign.excerpt || "",
-                body: campaign.body || campaign.description || "",
-                body2: campaign.body2 || "",
-                coverImage: campaign.coverImage || campaign.image || null,
-                secondaryImage: campaign.secondaryImage || null,
-                gallery: parseGalleryImages(campaign.gallery),
-                videoUrl: campaign.videoUrl || null,
-                publishedAt: campaign.createdAt || campaign.created_at || new Date().toISOString(),
-                updatedAt: campaign.updatedAt || campaign.updated_at || new Date().toISOString(),
-            };
-        }
+        if (campaign) redirect(`/${locale}/campaigns/${campaign.slug}`);
     }
     if (!project)
         return null;
     // 3. جلب الترجمات إن كانت اللغة غير العربية
     if (locale !== "ar") {
-        const table = isCampaign ? "CampaignTranslation" : "PageTranslation";
-        const foreignKey = isCampaign ? "campaignId" : "pageId";
+        const table = "PageTranslation";
+        const foreignKey = "pageId";
         const { data: translation } = await supabase
             .from(table)
             .select("*")
@@ -128,7 +112,7 @@ async function getProjectData(slug: string, locale: string) {
                 project.videoUrl = translation.videoUrl;
         }
     }
-    return normalizeDestekolBrandCopy({ project, isCampaign }, locale);
+    return normalizeDestekolBrandCopy({ project }, locale);
 }
 export async function generateMetadata({ params, }: {
     params: {
@@ -184,7 +168,7 @@ export default async function ProjectDetailPage({ params, }: {
     if (!data) {
         notFound();
     }
-    const { project, isCampaign } = data;
+    const { project } = data;
     const isDestekol = true;
     const siteUrl = getRequestSite().url;
     const isAr = locale === "ar";
@@ -234,8 +218,6 @@ export default async function ProjectDetailPage({ params, }: {
             videoUrl: project.videoUrl,
             publishedAtISO: project.publishedAt,
             updatedAtISO: project.updatedAt,
-            authorName: isAr ? "فريق المتابعة والتوثيق الميداني" : "Field Monitoring Team",
-            trustBadge: "",
         }} context={{
             locale,
             dict,
@@ -244,7 +226,7 @@ export default async function ProjectDetailPage({ params, }: {
             backLink: `${p}/projects`,
             backText: dict["projects.back"] || (isAr ? "العودة إلى المشاريع" : "Back to Projects"),
             categoryLabel: isAr ? "مشروع إغاثي تنموي" : "Relief Project",
-            donateUrl: isCampaign ? `${p}/donate?campaign=${cleanSlug}` : `${p}/donate`,
+            donateUrl: `${p}/donate`,
         }}/>
     </>);
 }
