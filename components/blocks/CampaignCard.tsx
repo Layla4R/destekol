@@ -7,7 +7,7 @@ import { categoryMeta } from "@/lib/categories";
 import { formatCurrency } from "@/lib/format";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useId, type ReactNode } from "react";
 interface Props {
     campaignStatus?: "ACTIVE"|"IN_PROGRESS";
     id?: string;
@@ -22,12 +22,15 @@ interface Props {
     country?: string | null;
     locale?: string;
     dict?: Record<string, string>;
-    variant?: "default" | "destekol";
+    variant?: "default" | "destekol" | "quick";
+    children?: ReactNode;
     currency?: string;
     amounts?: number[];
     defaultAmount?: number;
 }
-export default function CampaignCard({ campaignStatus, id, slug, title, summary, coverImage, goalAmount, raisedAmount, donorCount, category, country, locale = "ar", dict = {}, variant = "default", currency = "USD", amounts = [], defaultAmount = 0 }: Props) {
+export default function CampaignCard({ children, campaignStatus, id, slug, title, summary, coverImage, goalAmount, raisedAmount, donorCount, category, country, locale = "ar", dict = {}, variant = "default", currency = "USD", amounts = [], defaultAmount = 0 }: Props) {
+    const panelId = useId();
+    const [expanded, setExpanded] = useState(false);
     const [amount, setAmount] = useState(defaultAmount || amounts[0] || 0);
     const [custom, setCustom] = useState("");
     const [frequency, setFrequency] = useState<"one_time" | "monthly">("one_time");
@@ -194,7 +197,7 @@ export default function CampaignCard({ campaignStatus, id, slug, title, summary,
         }
     }
     const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand";
-    if (variant === "destekol") {
+    if (variant === "destekol" || variant === "quick") {
         const validAmount = Number.isFinite(finalAmount) && finalAmount >= 1 && (custom === "" || (Number.isFinite(Number(custom)) && Number(custom) >= 1));
         const labels = ({ ar: { goal: 'الهدف', raised: 'تم جمعه', remaining: 'المتبقي', donors: 'متبرع', support: 'ادعم الآن', country: 'البلد', unknown: 'غير محدد' }, en: { goal: 'Goal', raised: 'Raised', remaining: 'Remaining', donors: 'donors', support: 'Support now', country: 'Country', unknown: 'Not specified' }, fr: { goal: 'Objectif', raised: 'Collecté', remaining: 'Restant', donors: 'donateurs', support: 'Soutenir', country: 'Pays', unknown: 'Non précisé' }, tr: { goal: 'Hedef', raised: 'Toplanan', remaining: 'Kalan', donors: 'bağışçı', support: 'Şimdi Destek Ol', country: 'Ülke', unknown: 'Belirtilmedi' } } as Record<string, { goal: string; raised: string; remaining: string; donors: string; support: string; country: string; unknown: string }>)[locale] || { goal: 'Goal', raised: 'Raised', remaining: 'Remaining', donors: 'donors', support: 'Support now', country: 'Country', unknown: 'Not specified' };
         const donationUrl = `/${locale}/donate?${new URLSearchParams({ ...(id ? { campaign: id } : {}), amount: String(finalAmount), freq: frequency === 'monthly' ? 'MONTHLY' : 'ONE_TIME' })}`;
@@ -204,6 +207,35 @@ export default function CampaignCard({ campaignStatus, id, slug, title, summary,
         const currencySymbol = locale === "ar" && currency === "USD"
             ? "$"
             : new Intl.NumberFormat(locale, { style: "currency", currency }).formatToParts(0).find(p => p.type === "currency")?.value;
+        const controls = <>
+        <div className="dc-frequency">{(["one_time", "monthly"] as const).map(value => <button key={value} type="button" aria-pressed={frequency === value} onClick={() => setFrequency(value)}>{locale === "tr" && value === "one_time" ? "Bir Kez" : t(value)}</button>)}</div>
+        {frequency === 'monthly' && <p className="dc-monthly-impact text-center text-xs text-muted" role="status">{getMonthlyImpactMessage(locale)}</p>}
+        <div className="dc-amounts">{amounts.map(value => <button key={value} type="button" aria-pressed={custom === "" && amount === value} onClick={() => { setAmount(value); setCustom(""); }}>{money(value)}</button>)}</div>
+        <label className="dc-custom"><span>{currencySymbol}</span><input type="number" min="1" step="0.01" value={custom} onChange={e => setCustom(e.target.value)} aria-label={locale === "ar" ? "مبلغ آخر" : locale === "tr" ? "Diğer tutar" : locale === "fr" ? "Autre montant" : "Other amount"} placeholder={locale === "ar" ? "مبلغ آخر" : locale === "tr" ? "Diğer tutar" : locale === "fr" ? "Autre montant" : "Other amount"}/></label>
+        <div className="dc-actions"><Link href={donationUrl} onClick={e => { if (!validAmount) e.preventDefault(); }} aria-disabled={!validAmount} className="dc-donate">{labels.support}<Icon name={locale === 'ar' ? 'arrow-left' : 'arrow-right'} size={15}/></Link><button type="button" disabled={!validAmount} onClick={handleAddToCart} className="dc-add"><Icon name={added ? 'check' : 'shopping-bag'} size={15}/>{added ? t('added') : t('add_to_cart')}</button></div>
+        </>;
+        if (variant === "quick") {
+            return <>
+                <div className="giving-actions">
+                    <a className="giving-donate" href={`/${locale}/campaigns/${slug}#donate`}
+                       aria-expanded={expanded} aria-controls={panelId}
+                       onClick={event => {
+                           if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+                           event.preventDefault();
+                           setExpanded(value => !value);
+                       }}>
+                        <Icon name={expanded ? "chevron-up" : "heart"} size={18}/>
+                        {t("donate_now")}
+                    </a>
+                    {children}
+                </div>
+                <div className="giving-quick" id={panelId} hidden={!expanded}>
+                    {controls}
+                    {error && <p role="alert">{error}</p>}
+                    <div className="dc-donors"><Icon name="users" size={16}/>{donorCount || 0} {labels.donors}</div>
+                </div>
+            </>;
+        }
         return <article className="destekol-campaign-card" dir={locale === "ar" ? "rtl" : "ltr"}>
       <Link href={prefix + "/campaigns/" + slug} className="dc-image" aria-label={title}>
         {coverImage && !imgError ? <Image src={coverImage} alt={title} fill sizes="(max-width: 767px) 100vw, 33vw" className="object-cover" onError={() => setImgError(true)}/> : <Icon name="hand-heart" size={42}/>}
@@ -216,11 +248,7 @@ export default function CampaignCard({ campaignStatus, id, slug, title, summary,
         <dl className="dc-funding">{[[labels.goal,safeGoal],[labels.raised,safeRaised],[labels.remaining,Math.max(0,safeGoal-safeRaised)]].map(([label,value]) => <div key={String(label)}><dt>{label}</dt><dd>{money(Number(value))}</dd></div>)}</dl>
         <div className="dc-progress" role="progressbar" aria-label={title} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: pct + "%" }}/></div>
         <div className="dc-totals"><b>{pct}%</b><span><strong>{money(safeRaised)}</strong> / {money(safeGoal)}</span></div>
-        <div className="dc-frequency">{(["one_time", "monthly"] as const).map(value => <button key={value} type="button" aria-pressed={frequency === value} onClick={() => setFrequency(value)}>{locale === "tr" && value === "one_time" ? "Bir Kez" : t(value)}</button>)}</div>
-        {frequency === 'monthly' && <p className="dc-monthly-impact text-center text-xs text-muted" role="status">{getMonthlyImpactMessage(locale)}</p>}
-        <div className="dc-amounts">{amounts.map(value => <button key={value} type="button" aria-pressed={custom === "" && amount === value} onClick={() => { setAmount(value); setCustom(""); }}>{money(value)}</button>)}</div>
-        <label className="dc-custom"><span>{currencySymbol}</span><input type="number" min="1" step="0.01" value={custom} onChange={e => setCustom(e.target.value)} aria-label={locale === "ar" ? "مبلغ آخر" : locale === "tr" ? "Diğer tutar" : locale === "fr" ? "Autre montant" : "Other amount"} placeholder={locale === "ar" ? "مبلغ آخر" : locale === "tr" ? "Diğer tutar" : locale === "fr" ? "Autre montant" : "Other amount"}/></label>
-        <div className="dc-actions"><Link href={donationUrl} onClick={e => { if (!validAmount) e.preventDefault(); }} aria-disabled={!validAmount} className="dc-donate">{labels.support}<Icon name={locale === 'ar' ? 'arrow-left' : 'arrow-right'} size={15}/></Link><button type="button" disabled={!validAmount} onClick={handleAddToCart} className="dc-add"><Icon name={added ? 'check' : 'shopping-bag'} size={15}/>{added ? t('added') : t('add_to_cart')}</button></div>
+        {controls}
         <div className="dc-donors"><Icon name="users" size={16}/><strong>{new Intl.NumberFormat(locale).format(Math.max(0,Number(donorCount)||0))}</strong><span>{labels.donors}</span></div>
       </div>
     </article>;

@@ -656,20 +656,131 @@ body[data-site="destekol"] .home-layout .home-section--destekol_achievements { m
 body[data-site="destekol"] .home-layout .home-section--quick_donate { margin-top: 10px; }
 /* Destekol: campaigns and the kindness box are styled independently. */
 body[data-site="destekol"] .home-layout .home-section--campaigns_grid { margin-top: 24px; }
-body[data-site="destekol"] .home-layout .destekol-campaigns { padding: 12px 28px 16px; border-radius: 0; }
-.destekol-campaigns > .max-w-screen-xl { padding: 0; position: relative; }
-.destekol-campaigns > .max-w-screen-xl > .text-center { text-align: left; margin: 0 230px 24px 0 !important; max-width: none; width: auto; }
-.destekol-campaigns[dir="rtl"] > .max-w-screen-xl > .text-center { text-align: right; margin: 0 0 24px 230px !important; }
-.destekol-campaigns > .max-w-screen-xl > .text-center > span { background: none; padding: 0; border-radius: 0; font-size: 10px; letter-spacing: .23em; color: #063962; margin-bottom: 10px; }
-.destekol-campaigns > .max-w-screen-xl > .text-center > span > span { display: none; }
-body[data-site="destekol"] .home-layout .destekol-campaigns h2 { font-size: clamp(24px,2.4vw,34px); line-height: 1.15; color: #063962; margin-bottom: 8px; font-weight: 800; letter-spacing: -.025em; }
-.destekol-campaigns > .max-w-screen-xl > .text-center p { color: #0a5171; font-size: 16px; line-height: 1.5; }
-.destekol-campaigns .home-carousel-toolbar { position: absolute; inset-inline-end: 0; top: 44px; gap: 20px; }
-.destekol-campaigns .home-carousel-toolbar button { width: 30px; height: 30px; border: 1px solid #dbe8ef; color: #066090; background: white; font-size: 20px; }
-.destekol-campaigns .home-view-all { font-size: 12px; }
-.destekol-campaigns .home-carousel-track { gap: 20px; padding: 2px 2px 16px; }
-.destekol-campaigns .home-carousel-slide { flex: 0 0 calc((100% - 40px)/3); }
-.destekol-campaigns .campaign-carousel-four-up > .home-carousel-slide { flex-basis:calc((100% - 60px)/4); }
+.giving-section { color: #073b5c; }
+.giving-section + .giving-section { margin-top: 52px; }
+.giving-home { padding-inline: 16px; background: #fff; }
+.giving-section .giving-heading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  color: #063962;
+  font-weight: 800;
+  font-size: clamp(24px, 2.2vw, 32px);
+  line-height: 1.4;
+}
+.giving-heading::before, .giving-heading::after {
+  content: "";
+  width: 32px;
+  height: 3px;
+  border-radius: 6px;
+  background: #e0aa48;
+}
+.giving-intro { text-align: center; color: #526f86; font-size: 15px; margin-top: 8px; }
+.giving-all {
+  display: flex;
+  width: fit-content;
+  margin: 24px auto 0;
+  align-items: center;
+  gap: 10px;
+  color: #07658c;
+  font-size: 14px;
+  font-weight: 700;
+}
+.giving-all:hover { text-decoration: underline; }
+.giving-grid {
+  max-width: 1232px;
+  margin: 26px auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+}
+.giving-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 0 0 min(100%, 414px);
+  border-radius: 22px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #dbe9ee;
+  box-shadow: 0 10px 30px #0743610d, 0 2px 5px #07436105;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 740px) {
+  .giving-card:not(:only-child) { flex-basis: min(414px, calc((100% - 24px) / 2)); }
+}
+@media (min-width: 1100px) {
+  .giving-card:not(:only-child) { flex-basis: min(414px, calc((100% - 48px) / 3)); }
+}
+.giving-cover {
+  display: grid;
+  place-items: center;
+  background: #edf8fa;
+  color: #0a6689;
+  margin: 10px 10px 0;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.giving-cover img { display: block; width: 100%; height: auto; max-height: 220px; object-fit: contain; }
+.giving-cover > svg { margin: 52px auto; }
+.giving-info { display: flex; flex-direction: column; flex: 1; padding: 17px 21px 21px; }
+.giving-meta, .giving-location, .giving-figures { display: flex; align-items: center; }
+.giving-meta { justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.giving-meta > span:first-child { gap: 7px; }
+.giving-location { gap: 5px; font-size: 13px; font-weight: 600; color: #526b7e; }
+.giving-location svg { color: #0c8192; }
+.giving-card .giving-info h3 { color: #073b5c; font-size: 20px; line-height: 1.5; font-weight: 800; margin: 12px 0 5px; }
+.giving-info h3 a:hover { color: #087787; }
+.giving-card .giving-summary {
+  color: #546b7b;
+  font-size: 14px;
+  line-height: 1.8;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.giving-footer { margin-top: auto; padding-top: 18px; }
+.giving-funding { padding-top: 15px; border-top: 1px solid #e6eef2; margin-bottom: 20px; }
+.giving-figures { justify-content: space-between; gap: 8px; font-size: 12px; color: #597083; }
+.giving-figures div:last-child { text-align: end; }
+.giving-figures bdi { display: block; margin-top: 2px; font-size: 19px; font-weight: 800; color: #063962; font-variant-numeric: tabular-nums; }
+.giving-figures div:first-child bdi { color: #087e76; }
+.giving-figures strong { color: #087e76; font-size: 13px; font-weight: 750; }
+.giving-track { background: #e5eff2; border-radius: 8px; margin-top: 11px; height: 7px; overflow: hidden; }
+.giving-track > span { display: block; height: 100%; background: #0a9682; border-radius: inherit; }
+.giving-closed { color: #667985; font-size: 14px; margin-bottom: 12px; }
+.giving-actions { display: grid; grid-template-columns: 1.1fr 1fr; gap: 10px; }
+.giving-card :is(.giving-donate, .giving-details) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  min-height: 46px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 750;
+  padding: 9px 8px;
+}
+.giving-card :is(.giving-donate, .giving-details) svg { flex-shrink: 0; }
+.giving-card .giving-donate { color: #fff; background: linear-gradient(115deg,#086c96,#065581); }
+.giving-card .giving-donate:hover { background: #06496a; }
+.giving-card .giving-details { color: #07577e; background: #fff; border: 1px solid #cce1eb; }
+.giving-card .giving-details:hover { background: #eff8fb; }
+.giving-quick { margin-top: 16px; border-top: 1px solid #dce8ef; padding-top: 16px; }
+.giving-quick .dc-amounts:empty { display: none; }
+.giving-grid:has(.giving-quick:not([hidden])) { align-items: flex-start; }
+@media (max-width: 420px) {
+  .giving-info { padding: 15px 16px 16px; }
+  .giving-card .giving-info h3 { font-size: 18px; }
+  .giving-card :is(.giving-donate, .giving-details) { font-size: 13px; gap: 5px; }
+}
 .home-carousel-dots { display:flex; justify-content:center; gap:8px; margin:16px 0 8px; }
 .home-carousel-dots button { width:9px; height:9px; border-radius:20px; background:#dce8ef; transition:width .2s,background .2s; }
 .home-carousel-dots button[aria-current="true"] { width:28px; background:#0a5171; }
@@ -681,11 +792,6 @@ body[data-site="destekol"] .home-layout .destekol-campaigns h2 { font-size: clam
 @media(max-width:1199px) and (min-width:640px) { .destekol-projects .campaign-carousel-four-up > .home-carousel-slide { flex-basis:calc((100% - 20px)/2); } }
 @media(max-width:639px) { .destekol-projects .campaign-carousel-four-up > .home-carousel-slide { flex-basis:100%; } }
 @media(min-width:1200px) { body[data-site="destekol"] .campaigns-page-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
-@media(max-width:1199px) and (min-width:768px) { .destekol-campaigns .campaign-carousel-four-up > .home-carousel-slide { flex-basis:calc((100% - 20px)/2); } }
-@media(max-width:767px) { .destekol-campaigns .campaign-carousel-four-up > .home-carousel-slide { flex-basis:100%; } }
-.destekol-campaigns .home-carousel-track.campaign-carousel-one-up > .home-carousel-slide { flex-basis: 100%; display: flex; justify-content: center; }
-.destekol-campaigns .home-carousel-track.campaign-carousel-one-up > .home-carousel-slide > .destekol-campaign-card { width: min(100%, 820px); }
-.destekol-campaigns .home-carousel-track.campaign-carousel-one-up .dc-image { aspect-ratio: 2.4; }
 .destekol-campaign-card { background: white; border: 1px solid #edf5f8; border-radius: 9px; overflow: hidden; box-shadow: 0 8px 20px #0a517109; color: #063962; display: flex; flex-direction: column; height: 100%; text-align: start; }
 .dc-image { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1.9; background: #e9f4f7; flex-shrink: 0; }
 .dc-image > span { position: absolute; bottom: 9px; inset-inline-start: 12px; border-radius: 5px; background: white; color: #066090; padding: 3px 10px; font-size: 12px; font-weight: 750; line-height: 1.4; }
@@ -749,21 +855,10 @@ body[data-site="destekol"] .home-layout .home-section--kindness_box { margin-top
 .kindness-wave { position: absolute; left: 0; width: 100%; height: 60px; pointer-events: none; }
 .kindness-wave-top { top: -1px; }
 .kindness-wave-bottom { bottom: -1px; }
-.kindness-box :is(button,a):focus-visible,.destekol-campaigns :is(button,a,input):focus-visible { outline: 2px solid #098494; outline-offset: 3px; }
-@media(max-width:1023px) and (min-width:768px) { .destekol-campaigns .home-carousel-slide { flex-basis: calc((100% - 20px)/2); } .kindness-inner { gap: 18px; grid-template-columns: .8fr 1fr 1.2fr; padding-inline: 20px; } .kindness-form { padding: 14px 12px; } }
+.kindness-box :is(button,a):focus-visible,.giving-section :is(button,a,input):focus-visible { outline: 2px solid #098494; outline-offset: 3px; }
+@media(max-width:1023px) and (min-width:768px) { .kindness-inner { gap: 18px; grid-template-columns: .8fr 1fr 1.2fr; padding-inline: 20px; } .kindness-form { padding: 14px 12px; } }
 @media(max-width:767px) {
  body[data-site="destekol"] .home-layout .home-section--campaigns_grid { margin-top: 18px; }
- body[data-site="destekol"] .home-layout .destekol-campaigns { padding: 8px 18px 0; }
- .destekol-campaigns > .max-w-screen-xl > .text-center,.destekol-campaigns[dir="rtl"] > .max-w-screen-xl > .text-center { margin: 0 0 12px !important; }
- body[data-site="destekol"] .home-layout .destekol-campaigns h2 { font-size: 25px; }
- .destekol-campaigns > .max-w-screen-xl > .text-center p { font-size: 13px; }
- .destekol-campaigns > .max-w-screen-xl > .text-center > span { font-size: 9px; margin-bottom: 7px; }
- .destekol-campaigns .home-carousel-toolbar { position: static; margin-bottom: 12px; }
- .destekol-campaigns .home-carousel-toolbar > div { display: flex; }
- .destekol-campaigns .home-carousel-toolbar button { width: 32px; height: 32px; }
- .destekol-campaigns .home-carousel-track { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 12px; }
- .destekol-campaigns .home-carousel-track::-webkit-scrollbar { display: none; }
- .destekol-campaigns .home-carousel-slide { flex: 0 0 100%; width: 100%; scroll-snap-align: start; }
  .dc-image { aspect-ratio: 1.9; }
  .dc-body { padding: 12px 14px 14px; }
  .dc-body h3 { font-size: 17px; min-height: 0; }

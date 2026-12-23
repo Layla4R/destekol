@@ -7,7 +7,8 @@ import ContactForm from "@/components/blocks/ContactForm";
 import CountUp from "@/components/blocks/CountUp";
 import NewsletterForm from "@/components/blocks/NewsletterForm";
 import Icon from "@/components/icons";
-import CardCarousel from "@/components/site/CardCarousel";
+import ProjectCard from "@/components/site/ProjectCard";
+import { campaignCopy } from "@/lib/campaign-copy";
 import CardDescription from "@/components/site/CardDescription";
 import DestekolAchievements from "@/components/site/DestekolAchievements";
 import MetricEvidence from '@/components/site/MetricEvidence';
@@ -382,7 +383,22 @@ export default function BlockRenderer({ section, context = {}, }: {
                     }
                 }))
             };
-            return (<section dir={locale === "ar" ? "rtl" : "ltr"} className={context?.isHomePage ? "destekol-campaigns py-20 sm:py-24 bg-white" : "py-20 sm:py-24 bg-white"}>
+            if (context.isHomePage) {
+                const heading = !p.title || /^active campaigns$/i.test(p.title.trim()) ? campaignCopy(locale).groups[0] : p.title;
+                return <section className="giving-section giving-home" dir={isRTL ? "rtl" : "ltr"}>
+                    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(campaignsListSchema) }}/>
+                    <h2 className="giving-heading">{heading}</h2>
+                    {p.subtitle && <p className="giving-intro">{p.subtitle}</p>}
+                    <div className="giving-grid">
+                        {campaigns.map(c => <ProjectCard key={c.id} campaign={c} locale={locale} amounts={context.donationAmounts} dict={dict}/>)}
+                        {!campaigns.length && <p className="text-muted">{noCampaignsText}</p>}
+                    </div>
+                    <Link href={getLocalizedLink("/campaigns")} className="giving-all">
+                        {viewAllText}<Icon name={isRTL ? "arrow-left" : "arrow-right"} size={16}/>
+                    </Link>
+                </section>;
+            }
+            return (<section dir={locale === "ar" ? "rtl" : "ltr"} className="py-20 sm:py-24 bg-white">
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(campaignsListSchema) }}/>
           <div className="max-w-screen-xl mx-auto px-6">
             <div className="text-center max-w-2xl mx-auto mb-12">
@@ -390,11 +406,11 @@ export default function BlockRenderer({ section, context = {}, }: {
               {p.title && <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-3">{p.title}</h2>}
               {p.subtitle && <p className="text-slate-500 text-sm sm:text-base">{p.subtitle}</p>}
             </div>
-            <CardCarousel grouped={context?.isHomePage === true} enabled={context?.isHomePage === true} locale={locale} href={getLocalizedLink("/campaigns")} className={context?.isHomePage ? "campaign-carousel-one-up items-stretch" : "grid sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch"}>
-              {campaigns.map((c) => (<CampaignCard campaignStatus={c.campaignStatus} variant={context?.isHomePage ? "destekol" : "default"} currency={(c.currency || "USD").toUpperCase()} key={c.id} id={c.id} amounts={context.donationAmounts || []} defaultAmount={c.defaultAmount} slug={c.slug} title={c.title} summary={c.summary} coverImage={c.coverImage} goalAmount={c.goalAmount} raisedAmount={c.raisedAmount} donorCount={c.donorCount} category={c.category} country={c.country} locale={locale} dict={dict}/>))}
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+              {campaigns.map((c) => (<CampaignCard campaignStatus={c.campaignStatus} variant="default" currency={(c.currency || "USD").toUpperCase()} key={c.id} id={c.id} amounts={context.donationAmounts || []} defaultAmount={c.defaultAmount} slug={c.slug} title={c.title} summary={c.summary} coverImage={c.coverImage} goalAmount={c.goalAmount} raisedAmount={c.raisedAmount} donorCount={c.donorCount} category={c.category} country={c.country} locale={locale} dict={dict}/>))}
               {campaigns.length === 0 && (<p className="text-slate-500 col-span-full text-center py-10">{noCampaignsText}</p>)}
-            </CardCarousel>
-            {!context?.isHomePage && campaigns.length > 0 && (<div className="text-center mt-12">
+            </div>
+            {campaigns.length > 0 && (<div className="text-center mt-12">
                 <Link href={getLocalizedLink("/campaigns")} className="inline-flex items-center gap-2 border border-slate-200 text-slate-700 hover:bg-slate-900 hover:text-white hover:border-slate-900 font-bold rounded-2xl px-8 py-3.5 text-sm transition-all shadow-sm">
                   {viewAllText}
                   <Icon name={isRTL ? "arrow-left" : "arrow-down"} size={16} className={isRTL ? "" : "-rotate-90"}/>

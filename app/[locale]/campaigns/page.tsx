@@ -89,11 +89,11 @@ export default async function CampaignsPage({
                 .slice((currentPage - 1) * pageSize, currentPage * pageSize);
               return (
                 rows.length > 0 && (
-                  <section key={status} className="mb-10" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-                    <h2 className="font-display font-extrabold text-2xl text-ink mb-4">{copy.groups[index]}</h2>
-                    <div className={rows.length === 1 ? 'grid gap-5' : 'grid gap-5 lg:grid-cols-2'}>
+                  <section key={status} className="giving-section" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+                    <h2 className="giving-heading">{copy.groups[index]}</h2>
+                    <div className="giving-grid">
                       {rows.map((c) => (
-                        <ProjectCard key={c.id} campaign={c} locale={locale} />
+                        <ProjectCard key={c.id} campaign={c} locale={locale} dict={dict} />
                       ))}
                     </div>
                   </section>

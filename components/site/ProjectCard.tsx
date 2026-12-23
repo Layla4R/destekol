@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import Image from 'next/image';
+import CampaignCard from '@/components/blocks/CampaignCard';
 import { campaignCopy, campaignCountry } from '@/lib/campaign-copy';
 import { acceptsDonations, PUBLIC_STATUSES } from '@/lib/campaign-lifecycle';
 import Icon from '@/components/icons';
@@ -12,60 +12,72 @@ export function ProjectStatus({ status, locale }: { status: Status; locale: stri
   }[status];
   return (
     <span className={'inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ' + color}>
+      {status === 'ACTIVE' && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />}
       {status === 'COMPLETED' && <Icon name="check" size={14} />}
       {campaignCopy(locale)[status]}
     </span>
   );
 }
-export default function ProjectCard({ campaign: c, locale }: { campaign: any; locale: string }) {
-  const t = campaignCopy(locale),
-    url = '/' + locale + '/campaigns/' + c.slug,
-    status: Status = c.campaignStatus,
-    open = acceptsDonations(c);
-  const money = (value: number) =>
-    new Intl.NumberFormat(locale, { style: 'currency', currency: c.currency, minimumFractionDigits: 0 }).format(
-      value,
-    );
-  const donate = { ar: 'تبرع الآن', en: 'Donate now', tr: 'Bağış yap', fr: 'Faire un don' }[locale];
+export default function ProjectCard({ campaign: c, locale, amounts = [], dict }: {
+  campaign: any;
+  locale: string;
+  amounts?: number[];
+  dict?: Record<string, string>;
+}) {
+  const t = campaignCopy(locale);
+  const url = '/' + locale + '/campaigns/' + c.slug;
+  const status: Status = c.campaignStatus;
+  const open = acceptsDonations(c);
+  const country = campaignCountry(c.country, locale);
+  const goal = Math.max(0, Number(c.goalAmount) || 0);
+  const raised = Math.max(0, Number(c.raisedAmount) || 0);
+  const pct = goal > 0 ? Math.min(100, Math.floor(100 * raised / goal)) : 0;
+  const currency = c.currency || 'USD';
+  const format = new Intl.NumberFormat(locale === 'ar' && currency === 'USD' ? 'en-US' : locale, {
+    style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2,
+  });
+  const destination = status === 'COMPLETED' ? '#impact' : status === 'IN_PROGRESS' ? '#updates' : '';
+  const details = (
+    <Link className="giving-details" href={url + destination}>
+      {status === 'COMPLETED' ? t.impact : status === 'IN_PROGRESS' ? t.updates : t.details}
+      <Icon name={locale === 'ar' ? 'arrow-left' : 'arrow-right'} size={16} />
+    </Link>
+  );
   return (
-    <article className="flex items-start gap-4 rounded-2xl bg-white border border-line p-4 shadow-sm sm:p-5">
-      {c.coverImage && (
-        <Link href={url} className="relative shrink-0 w-20 sm:w-36 aspect-[4/3] rounded-xl overflow-hidden">
-          <Image fill sizes="144px" src={c.coverImage} alt={c.title} className="object-cover" />
-        </Link>
-      )}
-      <div className="min-w-0 flex-1 space-y-2 [overflow-wrap:anywhere]">
-        <div className="flex items-center gap-2 flex-wrap">
+    <article className="giving-card" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+      <Link href={url} className="giving-cover" aria-label={c.title}>
+        {c.coverImage ? <img src={c.coverImage} alt={c.title} loading="lazy" /> : <Icon name="hand-heart" size={44} />}
+      </Link>
+      <div className="giving-info">
+        <div className="giving-meta">
           <ProjectStatus status={status} locale={locale} />
-          <span className="text-xs text-muted">{campaignCountry(c.country, locale)}</span>
+          {country && <span className="giving-location"><Icon name="map-pin" size={15} />{country}</span>}
         </div>
-        <h3 className="text-ink font-extrabold text-lg">
-          <Link href={url}>{c.title}</Link>
-        </h3>
-        <p className="text-sm leading-relaxed text-muted line-clamp-3">{c.summary}</p>
-        {status === 'ACTIVE' && (
-          <p className="text-sm text-ink">
-            {t.raised} <bdi>{money(c.raisedAmount)}</bdi> · {t.goal} <bdi>{money(c.goalAmount)}</bdi>
-          </p>
-        )}
-        {!open && status !== 'COMPLETED' && <p className="text-sm text-muted">{t.closed}</p>}
-        <div className="flex flex-wrap gap-2 pt-2 text-center text-sm font-bold">
-          {open && (
-            <Link
-              href={url + '#donate'}
-              className="grow rounded-xl bg-brand px-3 py-3 text-white hover:bg-brand-dark"
-            >
-              {donate}
-            </Link>
+        <h3><Link href={url}>{c.title}</Link></h3>
+        {c.summary && <p className="giving-summary">{c.summary}</p>}
+        <div className="giving-footer">
+          {(status === 'ACTIVE' || open) && (
+            <div className="giving-funding">
+              <div className="giving-figures">
+                <div>{t.raised}<bdi>{format.format(raised)}</bdi></div>
+                {goal > 0 && <>
+                  <strong dir="ltr">{pct}%</strong>
+                  <div>{t.goal}<bdi>{format.format(goal)}</bdi></div>
+                </>}
+              </div>
+              {goal > 0 && <div className="giving-track" role="progressbar" aria-label={c.title} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                <span style={{width: pct + '%'}} />
+              </div>}
+            </div>
           )}
-          {(status !== 'ACTIVE' || !open) && (
-            <Link
-              className="grow rounded-xl bg-slate-50 border border-line text-brand px-3 py-3 hover:bg-brand/10"
-              href={url + (status === 'COMPLETED' ? '#impact' : status === 'IN_PROGRESS' ? '#updates' : '')}
-            >
-              {status === 'COMPLETED' ? t.impact : status === 'IN_PROGRESS' ? t.updates : t.details}
-            </Link>
-          )}
+          {!open && status !== 'COMPLETED' && <p className="giving-closed">{t.closed}</p>}
+          {open ? (
+            <CampaignCard variant="quick" locale={locale} dict={dict} currency={currency} id={c.id}
+              title={c.title} summary={c.summary} slug={c.slug} goalAmount={goal} raisedAmount={raised}
+              donorCount={c.donorCount} amounts={amounts} defaultAmount={c.defaultAmount}>
+              {details}
+            </CampaignCard>
+          ) : details}
         </div>
       </div>
     </article>
