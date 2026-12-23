@@ -19,7 +19,7 @@ export default async function DonatePage({ params: { locale }, searchParams, }: 
     const options = await getDonationOptions(locale);
     const db = getSupabaseOrNull();
     const campaigns = db ? (await db.from("Campaign").select("id,title,defaultAmount,slug,currency").eq("isActive", true).or(`endDate.is.null,endDate.gt.${new Date().toISOString()}`).order("title")).data || [] : [];
-    if (db && locale !== 'ar' && campaigns.length) {
+    if (db && campaigns.length) {
         const { data: translations } = await db.from("CampaignTranslation").select("campaignId,title").eq("locale", locale).in("campaignId", campaigns.map(c => c.id));
         for (const campaign of campaigns) campaign.title = translations?.find(t => t.campaignId === campaign.id)?.title || campaign.title;
     }

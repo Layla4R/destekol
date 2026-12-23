@@ -53,7 +53,7 @@ export default async function EditCampaignPage({ params }: {
       <CampaignImpactEditor key={campaign.revision} id={campaign.id} revision={campaign.revision} status={campaign.campaignStatus} currency={campaign.currency} draft={campaign.impactDraft} published={campaign.publishedImpact}/>
 
       {/* Content Translations */}
-      <CampaignTranslationsPanel campaignId={campaign.id} baseTitle={campaign.title} baseSummary={campaign.summary} baseDescription={campaign.description}/>
+      <CampaignTranslationsPanel key={campaign.id} campaignId={campaign.id} baseTitle={campaign.title} baseSummary={campaign.summary} baseDescription={campaign.description}/>
 
       {/* Campaign Updates */}
       <CampaignUpdatesPanel campaignId={params.id} updates={updates || []} donorCount={campaign.donorCount || 0}/>

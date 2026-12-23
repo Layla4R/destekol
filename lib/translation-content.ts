@@ -6,7 +6,8 @@ const TEXT_KEYS = new Set([
 ]);
 const arabic = /[\u0621-\u064A\u066E-\u06D3]/;
 // Translate editorial text only; preserve IDs, layout, images, links and markup.
-export function planTranslation(input: unknown) {
+export function planTranslation(input: unknown, source: "ar" | "auto" = "ar") {
+    const letters = source === "auto" ? /\p{L}/u : arabic;
     const texts: string[] = [];
     const indexes = new Map<string, number>();
     function textPlan(text: string): (values: string[]) => string {
@@ -14,7 +15,7 @@ export function planTranslation(input: unknown) {
             return () => text;
         const parts = text.split(/(<[^>]*>|https?:\/\/[^\s<>]+|\r?\n+)/g).filter(Boolean);
         const builders = parts.map(part => {
-            if (/^(<|https?:\/\/|\r?\n)/.test(part) || !arabic.test(part))
+            if (/^(<|https?:\/\/|\r?\n)/.test(part) || !letters.test(part))
                 return () => part;
             const chunks: Array<(values: string[]) => string> = [];
             let rest = part;
@@ -28,7 +29,7 @@ export function planTranslation(input: unknown) {
                 const chunk = rest.slice(0, end);
                 rest = rest.slice(end);
                 const core = chunk.trim();
-                if (!arabic.test(core)) {
+                if (!letters.test(core)) {
                     chunks.push(() => chunk);
                     continue;
                 }

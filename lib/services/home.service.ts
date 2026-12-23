@@ -32,8 +32,7 @@ export async function getHomeData(locale: string) {
             return row ? { ...post, title: row.title || post.title, excerpt: row.excerpt || post.excerpt } : post;
         });
     }
-    // 🌟 دمج الترجمات للحملات إذا كانت اللغة غير العربية
-    if (locale !== "ar" && campaigns.length > 0) {
+    if (campaigns.length > 0) {
         const campaignIds = campaigns.map((c: any) => c.id);
         const { data: translations } = await supabase
             .from("CampaignTranslation")
@@ -59,7 +58,7 @@ export async function getHomeData(locale: string) {
     if (ids.length) {
         const result = await supabase.from("Campaign").select("id,slug,title,category").eq("isActive", true).or(`endDate.is.null,endDate.gt.${new Date().toISOString()}`).in("id", ids);
         kindnessCampaigns = result.data || [];
-        if (locale !== "ar" && kindnessCampaigns.length) {
+        if (kindnessCampaigns.length) {
             const translations = await supabase.from("CampaignTranslation").select("campaignId,title").eq("locale", locale).in("campaignId", ids);
             const names = new Map((translations.data || []).map(t => [t.campaignId, t.title]));
             kindnessCampaigns = kindnessCampaigns.map(c => ({ ...c, title: names.get(c.id) || c.title }));

@@ -87,7 +87,9 @@ export async function siteContext(db: SupabaseClient, question: string, locale: 
                 break;
             for (const row of batch) {
                 if (source.table === 'Page' && policies.ar[row.slug]) continue;
-                const variants = [{ ...row, locale: 'ar' }, ...(Array.isArray(row[source.translations]) ? row[source.translations] : [])];
+                const translations = Array.isArray(row[source.translations]) ? row[source.translations] : [];
+                const variants = source.table === 'Campaign' && translations.some((t: Row) => t.locale === 'ar')
+                    ? translations : [{ ...row, locale: 'ar' }, ...translations];
                 for (const variant of variants) {
                     const lang = variant.locale || 'ar';
                     const policy = source.table === 'Page' ? policies[lang]?.[row.slug] : undefined;

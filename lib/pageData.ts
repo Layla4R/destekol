@@ -88,10 +88,6 @@ export async function getCampaignsLite(locale = "ar"): Promise<CampaignLite[]> {
             .limit(6);
         if (!campaigns || campaigns.length === 0)
             return [];
-        // إذا كانت اللغة عربية، إرجاع الحملات كما هي
-        if (locale === "ar")
-            return campaigns as CampaignLite[];
-        // جلب الترجمات الخاصة باللغة المحددة
         const campaignIds = campaigns.map((c) => c.id);
         const { data: translations } = await supabase
             .from("CampaignTranslation")

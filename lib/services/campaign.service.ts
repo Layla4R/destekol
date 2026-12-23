@@ -14,7 +14,6 @@ export async function getPublicCampaigns(locale: string) {
     .order('createdAt', { ascending: false })
     .order('id', { ascending: true });
   if (!campaigns || campaigns.length === 0) return [];
-  if (locale === 'ar') return campaigns;
   const ids = campaigns.map((c) => c.id);
   const { data: translations } = await supabase
     .from('CampaignTranslation')
@@ -25,7 +24,7 @@ export async function getPublicCampaigns(locale: string) {
     const transMap = new Map(translations.map((t) => [t.campaignId, t]));
     return campaigns.map((c) => {
       const t = transMap.get(c.id);
-      return t ? { ...c, title: t.title, summary: t.summary } : c;
+      return t ? { ...c, title: t.title || c.title, summary: t.summary || c.summary } : c;
     });
   }
   return campaigns;
@@ -42,22 +41,15 @@ export const getCampaignDetails = cache(async (slug: string, locale: string) => 
     .in('campaignStatus', ['ACTIVE', 'IN_PROGRESS', 'COMPLETED'])
     .maybeSingle();
   if (!campaign) return null;
-  let displayTitle = campaign.title;
-  let displaySummary = campaign.summary;
-  let displayDescription = campaign.description;
-  if (locale !== 'ar') {
-    const { data: trans } = await supabase
-      .from('CampaignTranslation')
-      .select('title, summary, description')
-      .eq('campaignId', campaign.id)
-      .eq('locale', locale)
-      .maybeSingle();
-    if (trans) {
-      if (trans.title) displayTitle = trans.title;
-      if (trans.summary) displaySummary = trans.summary;
-      if (trans.description) displayDescription = trans.description;
-    }
-  }
+  const { data: trans } = await supabase
+    .from('CampaignTranslation')
+    .select('title, summary, description')
+    .eq('campaignId', campaign.id)
+    .eq('locale', locale)
+    .maybeSingle();
+  const displayTitle = trans?.title || campaign.title;
+  const displaySummary = trans?.summary || campaign.summary;
+  const displayDescription = trans?.description || campaign.description;
   const { data: updates } = await supabase
     .from('CampaignUpdate')
     .select('*')

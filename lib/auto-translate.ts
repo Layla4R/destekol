@@ -1,13 +1,24 @@
 import { adminFetch } from "@/lib/admin-fetch";
 import { planTranslation } from "@/lib/translation-content";
 export async function autoTranslateContent<T>(source: T, targetLang: string, progress?: (done: number, total: number) => void): Promise<T> {
-    const plan = planTranslation(source);
+    return translateBatches(source, targetLang, "editor", progress);
+}
+
+export function translateCampaign(source: string[], targetLang: string) {
+    return translateBatches(source, targetLang, "campaign");
+}
+
+async function translateBatches<T>(source: T, targetLang: string, mode: "campaign" | "editor", progress?: (done: number, total: number) => void): Promise<T> {
+    const campaign = mode === "campaign";
+    const plan = planTranslation(source, campaign ? "auto" : "ar");
+    if (campaign && !plan.texts.length)
+        throw new Error("There is no saved text to translate.");
     const translated: string[] = [];
     for (let start = 0; start < plan.texts.length; start += 6) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 55000);
         try {
-            const response = await adminFetch("/api/admin/translate", {
+            const response = await adminFetch(campaign ? "/api/admin/campaigns/translate" : "/api/admin/translate", {
                 method: "POST", signal: controller.signal,
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ sections: plan.texts.slice(start, start + 6), targetLang }),
@@ -26,5 +37,7 @@ export async function autoTranslateContent<T>(source: T, targetLang: string, pro
             clearTimeout(timer);
         }
     }
+    if (campaign && translated.every((value, i) => value.trim() === plan.texts[i]))
+        throw new Error("The text is unchanged. If the original is already in this language, select another language.");
     return plan.apply(translated) as T;
 }

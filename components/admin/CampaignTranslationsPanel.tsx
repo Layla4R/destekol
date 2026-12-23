@@ -1,180 +1,168 @@
 "use client";
+
 import Icon from "@/components/icons";
 import { adminFetch } from "@/lib/admin-fetch";
-import { autoTranslateContent } from "@/lib/auto-translate";
-import { useEffect,useState } from "react";
-const LOCALES = [
-    { code: "en", flag: "🇬🇧", name: "English" },
-    { code: "fr", flag: "🇫🇷", name: "Français" },
-    { code: "tr", flag: "🇹🇷", name: "Türkçe" },
-];
+import { translateCampaign } from "@/lib/auto-translate";
+import { LOCALES, LOCALE_DIR, LOCALE_NAMES, type Locale } from "@/lib/locales";
+import { useEffect, useState } from "react";
+
 interface Props {
     campaignId: string;
     baseTitle: string;
-    baseSummary: string;
-    baseDescription: string;
+    baseSummary: string | null;
+    baseDescription: string | null;
 }
+type Content = { title: string; summary: string; description: string };
+type Draft = { form: Content; saved: boolean; dirty: boolean };
+const endpoint = "/api/admin/campaigns/translations";
+
+function fromRecord(record: Content | null): Draft {
+    return {
+        form: { title: record?.title ?? "", summary: record?.summary ?? "", description: record?.description ?? "" },
+        saved: !!record, dirty: false,
+    };
+}
+
 export default function CampaignTranslationsPanel({ campaignId, baseTitle, baseSummary, baseDescription }: Props) {
-    const [activeLocale, setActiveLocale] = useState("en");
-    const [form, setForm] = useState({ title: "", summary: "", description: "" });
-    const [loading, setLoading] = useState(false);
-    const [loadingLocale, setLoadingLocale] = useState(false);
-    const [translating, setTranslating] = useState(false);
-    const [isDirty, setIsDirty] = useState(false);
-    const [status, setStatus] = useState<{
-        ok: boolean;
-        msg: string;
-    } | null>(null);
-    const [hasTranslation, setHasTranslation] = useState(false);
-    async function loadTranslation(locale: string) {
-        setLoadingLocale(true);
-        try {
-            const res = await adminFetch(`/api/admin/campaigns/translations?campaignId=${campaignId}&locale=${locale}`);
-            const d = await res.json();
-            if (d.translation) {
-                setForm({ title: d.translation.title, summary: d.translation.summary, description: d.translation.description });
-                setHasTranslation(true);
-            }
-            else {
-                // Pre-fill with base (Arabic) as starting point
-                setForm({ title: baseTitle, summary: baseSummary, description: baseDescription });
-                setHasTranslation(false);
-            }
-        }
-        catch {
-            setForm({ title: baseTitle, summary: baseSummary, description: baseDescription });
-        }
-        finally {
-            setLoadingLocale(false);
-            setIsDirty(false);
-        }
-    }
-    useEffect(() => { loadTranslation(activeLocale); }, [activeLocale, campaignId]);
-    // 🌟 دالة الترجمة التلقائية بضغطة زر عبر API الترجمة
-    // 🌟 دالة الترجمة التلقائية المعدلة للحملات
-    async function autoTranslate() {
-        setTranslating(true);
-        setStatus(null);
-        try {
-            const d = { sections: await autoTranslateContent([baseTitle, baseSummary, baseDescription], activeLocale) };
-            if (d.sections && Array.isArray(d.sections)) {
-                setForm(f => ({
-                    ...f,
-                    title: d.sections[0] || baseTitle,
-                    summary: d.sections[1] || baseSummary,
-                    description: d.sections[2] || baseDescription,
-                }));
-                setIsDirty(true);
-                setStatus({ ok: true, msg: "✨ Translated automatically! Click 'Save Translation' to confirm." });
-            }
-            else {
-                throw new Error("Failed to parse translated text");
-            }
-        }
-        catch (err: any) {
-            setStatus({ ok: false, msg: err.message || "Auto-translation failed." });
-        }
-        finally {
-            setTranslating(false);
-        }
-    }
-    async function save() {
-        if (!form.title.trim())
-            return;
-        setLoading(true);
-        setStatus(null);
-        const res = await adminFetch("/api/admin/campaigns/translations", {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ campaignId, locale: activeLocale, ...form }),
-        });
-        const d = await res.json();
-        if (d.translation) {
-            setStatus({ ok: true, msg: "Translation saved!" });
-            setHasTranslation(true);
-            setIsDirty(false);
-        }
-        else
-            setStatus({ ok: false, msg: d.error || "Error" });
-        setLoading(false);
-    }
-    async function deleteTranslation() {
-        if (!confirm("Delete this translation?"))
-            return;
-        await adminFetch("/api/admin/campaigns/translations", {
-            method: "DELETE", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ campaignId, locale: activeLocale }),
-        });
-        setForm({ title: baseTitle, summary: baseSummary, description: baseDescription });
-        setHasTranslation(false);
-        setStatus({ ok: true, msg: "Translation deleted. Falls back to Arabic." });
-    }
+    const [locale, setLocale] = useState<Locale>(/[\u0621-\u064A]/.test(baseTitle) ? "en" : "ar");
+    const [drafts, setDrafts] = useState<Partial<Record<Locale, Draft>>>({});
+    const [action, setAction] = useState<"translate" | "save" | "delete" | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+    const draft = drafts[locale];
+    const dirty = Object.values(drafts).some(item => item?.dirty);
+    const busy = action !== null;
+    const target = LOCALE_NAMES[locale];
+
     useEffect(() => {
-        function onBeforeUnload(e: BeforeUnloadEvent) { if (isDirty) {
-            e.preventDefault();
-            e.returnValue = "";
-        } }
-        window.addEventListener("beforeunload", onBeforeUnload);
-        return () => window.removeEventListener("beforeunload", onBeforeUnload);
-    }, [isDirty]);
-    const inp = "w-full rounded-xl border border-line bg-dashbg py-2.5 px-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 bg-white";
-    return (<div className="bg-white rounded-xl2 border border-line p-6">
-      <div className="flex items-center justify-between flex-wrap gap-4 mb-2">
-        <div>
-          <h2 className="font-display font-bold text-ink flex items-center gap-2">
-            <Icon name="globe" size={18} className="text-brand"/> Content Translations
-          </h2>
-          <p className="text-muted text-xs">Translate campaign content, reviewer team and role. Preserve real personal names; translate team names and organisation descriptions.</p>
-        </div>
+        if (draft || failed) return;
+        const controller = new AbortController();
+        async function load() {
+            try {
+                const params = new URLSearchParams({ campaignId, locale });
+                const res = await adminFetch(endpoint + "?" + params, { signal: controller.signal, cache: "no-store" });
+                if (!res.ok) throw new Error();
+                const result = await res.json();
+                if (!controller.signal.aborted)
+                    setDrafts(prev => ({ ...prev, [locale]: fromRecord(result.translation) }));
+            } catch {
+                if (!controller.signal.aborted) setFailed(true);
+            }
+        }
+        void load();
+        return () => controller.abort();
+    }, [campaignId, locale, draft, failed]);
 
-        {/* 🌟 زر الترجمة التلقائية */}
-        <button type="button" onClick={autoTranslate} disabled={translating || loadingLocale || loading} className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 rounded-xl transition shadow-sm disabled:opacity-50">
-          <Icon name="tablet" size={14}/>
-          {translating ? "Translating..." : "✨ Auto Translate"}
-        </button>
-      </div>
+    useEffect(() => {
+        if (!dirty) return;
+        function warn(event: BeforeUnloadEvent) {
+            event.preventDefault();
+            event.returnValue = "";
+        }
+        window.addEventListener("beforeunload", warn);
+        return () => window.removeEventListener("beforeunload", warn);
+    }, [dirty]);
 
-      {/* Locale tabs */}
-      <div className="flex gap-2 my-5">
-        {LOCALES.map(l => (<button key={l.code} disabled={translating || loading} onClick={() => setActiveLocale(l.code)} className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-bold border transition ${activeLocale === l.code ? "bg-brand text-white border-brand" : "border-line text-muted hover:border-brand hover:text-brand"}`}>
-            <span>{l.flag}</span>{l.name}
-          </button>))}
-      </div>
+    function change(form: Content) {
+        if (!draft) return;
+        setMessage(null);
+        setDrafts(prev => ({ ...prev, [locale]: { ...draft, form, dirty: true } }));
+    }
 
-      {loadingLocale && <div className="w-5 h-5 border-2 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-3"/>}
-      
-      {/* Status badge */}
-      <div className={`inline-flex items-center gap-1.5 text-xs font-bold rounded-full px-3 py-1 mb-4 ${hasTranslation ? "bg-success/10 text-success" : "bg-warning/10 text-warning"}`}>
-        <Icon name={hasTranslation ? "check" : "help-circle"} size={12}/>
-        {hasTranslation ? "Translated" : "No translation — showing Arabic to visitors"}
-      </div>
+    async function autoTranslate() {
+        if (!draft || busy) return;
+        if ((draft.saved || draft.dirty) && !confirm("Replace the current " + target + " fields with a new preview? Your saved translation will stay live until you save.")) return;
+        setMessage(null);
+        setAction("translate");
+        try {
+            const [title, summary, description] = await translateCampaign([baseTitle, baseSummary ?? "", baseDescription ?? ""], locale);
+            change({ title, summary, description });
+            setMessage({ text: "Preview ready. Review the text, then click Save Translation." });
+        } catch (error) {
+            setMessage({ error: true, text: error instanceof Error ? error.message : "Translation failed. Please retry." });
+        } finally {
+            setAction(null);
+        }
+    }
 
-      {/* Form */}
-      <div className="space-y-4">
-        <div>
-          <label className="block text-xs text-muted font-semibold uppercase tracking-wider mb-1.5">Title *</label>
-          <input value={form.title} onChange={e => { setIsDirty(true); setForm(f => ({ ...f, title: e.target.value })); }} className={inp}/>
-        </div>
-        <div>
-          <label className="block text-xs text-muted font-semibold uppercase tracking-wider mb-1.5">Short Summary</label>
-          <textarea value={form.summary} onChange={e => { setIsDirty(true); setForm(f => ({ ...f, summary: e.target.value })); }} rows={2} className={`${inp} resize-none`}/>
-        </div>
-        <div>
-          <label className="block text-xs text-muted font-semibold uppercase tracking-wider mb-1.5">Full Description</label>
-          <textarea value={form.description} onChange={e => { setIsDirty(true); setForm(f => ({ ...f, description: e.target.value })); }} rows={5} className={`${inp} resize-y`}/>
-        </div>
-      </div>
+    async function persist(remove = false) {
+        if (!draft || busy) return;
+        if (remove && !confirm("Delete the saved " + target + " translation and discard its draft? Visitors will see the original.")) return;
+        if (!remove && (!draft.dirty || !draft.form.title.trim())) return;
+        setAction(remove ? "delete" : "save");
+        setMessage(null);
+        try {
+            const res = await adminFetch(endpoint, {
+                method: remove ? "DELETE" : "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ campaignId, locale, ...(remove ? {} : draft.form) }),
+            });
+            const result = await res.json();
+            if (!res.ok || !(remove ? result.ok : result.translation)) throw new Error();
+            setDrafts(prev => ({ ...prev, [locale]: fromRecord(remove ? null : result.translation) }));
+            setMessage({ text: remove ? "Translation deleted." : "Translation saved." });
+        } catch {
+            setMessage({ error: true, text: "Could not " + (remove ? "delete" : "save") + " this translation. Your edits are still here." });
+        } finally {
+            setAction(null);
+        }
+    }
 
-      {status && (<div className={`mt-4 flex items-center gap-2 rounded-xl p-3 text-sm font-semibold border ${status.ok ? "bg-success/10 text-success border-success/20" : "bg-danger/10 text-danger border-danger/20"}`}>
-          <Icon name={status.ok ? "check" : "x"} size={14}/>{status.msg}
-        </div>)}
-
-      <div className="flex gap-3 mt-4">
-        <button onClick={save} disabled={loading || translating || loadingLocale || !form.title.trim()} className="flex items-center gap-2 bg-brand hover:bg-brand-dark text-white font-bold rounded-xl px-5 py-2.5 text-sm transition disabled:opacity-50">
-          <Icon name="check" size={14}/>{loading ? "Saving..." : "Save Translation"}
-        </button>
-        {hasTranslation && (<button onClick={deleteTranslation} className="flex items-center gap-2 border border-danger/30 text-danger hover:bg-danger/5 font-semibold rounded-xl px-4 py-2.5 text-sm transition">
-            <Icon name="trash" size={14}/> Delete
-          </button>)}
-      </div>
-    </div>);
+    const input = "mt-1 block w-full rounded-xl border border-line bg-white py-2.5 px-3.5 text-sm font-normal text-ink focus:outline-none focus:ring-2 focus:ring-brand/30";
+    const label = "block text-xs font-bold text-muted";
+    return (
+        <fieldset className="min-w-0 rounded-2xl border border-line bg-white p-5 sm:p-6" disabled={busy}
+            onKeyDown={e => {
+                if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+                    e.preventDefault();
+                    void persist();
+                }
+            }}>
+            <h2 className="font-display font-bold text-ink flex items-center gap-2">
+                <Icon name="globe" size={18} className="text-brand"/> Content Translations
+            </h2>
+            <p className="mt-1 text-xs text-muted">Auto Translate detects the language of the saved campaign. Save changes to the original first.</p>
+            <p className="mt-1 text-xs text-muted" dir="rtl" lang="ar">اختر لغة الترجمة ثم اضغط على الترجمة التلقائية. راجع النص واحفظ كل لغة على حدة.</p>
+            <div className="my-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Translation language">
+                    {LOCALES.map(code => (
+                        <button key={code} type="button" aria-pressed={locale === code} lang={code}
+                            onClick={() => { setMessage(null); setFailed(false); setLocale(code); }}
+                            className={"rounded-xl border px-4 py-2 text-sm font-bold " + (locale === code ? "bg-brand border-brand text-white" : "border-line text-muted hover:text-brand")}>
+                            {LOCALE_NAMES[code]}{drafts[code]?.dirty && <span aria-label="unsaved"> •</span>}
+                        </button>
+                    ))}
+                </div>
+                <button type="button" disabled={!draft || busy} onClick={autoTranslate}
+                    className="rounded-xl bg-indigo-50 border border-indigo-200 px-4 py-2 text-sm font-bold text-indigo-700 hover:bg-indigo-100 disabled:opacity-60">
+                    {action === "translate" ? "Translating…" : "Auto Translate · ترجمة تلقائية"}
+                </button>
+            </div>
+            {failed ? <p role="alert" className="text-sm text-red-700">Could not load translation. <button type="button" className="underline" onClick={() => setFailed(false)}>Retry</button></p>
+                : !draft ? <p role="status" className="text-sm text-muted">Loading…</p> : (
+                <div className="space-y-4">
+                    <div aria-live="polite" className="text-xs text-muted">
+                        <strong>{target}</strong> · {draft.dirty ? "Unsaved changes" : draft.saved ? "Saved translation" : "Visitors see the original campaign text."}
+                        {message && <p dir="auto" className={"mt-2 rounded-lg p-3 text-sm " + (message.error ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800")}>{message.text}</p>}
+                    </div>
+                    <label className={label}>TITLE *
+                        <input required dir={LOCALE_DIR[locale]} lang={locale} className={input} value={draft.form.title} onChange={e => change({ ...draft.form, title: e.target.value })}/>
+                    </label>
+                    <label className={label}>SHORT SUMMARY
+                        <textarea rows={2} dir={LOCALE_DIR[locale]} lang={locale} className={input} value={draft.form.summary} onChange={e => change({ ...draft.form, summary: e.target.value })}/>
+                    </label>
+                    <label className={label}>FULL DESCRIPTION
+                        <textarea rows={8} dir={LOCALE_DIR[locale]} lang={locale} className={input} value={draft.form.description} onChange={e => change({ ...draft.form, description: e.target.value })}/>
+                    </label>
+                    <div className="flex flex-wrap items-center gap-4">
+                        <button type="button" disabled={busy || !draft.dirty || !draft.form.title.trim()} onClick={() => persist()}
+                            className="rounded-xl bg-brand text-white px-5 py-2.5 text-sm font-bold disabled:opacity-50">
+                            {action === "save" ? "Saving…" : "Save Translation · حفظ الترجمة"}
+                        </button>
+                        {draft.saved && <button type="button" className="text-xs text-red-700" onClick={() => persist(true)}>Delete Translation</button>}
+                    </div>
+                </div>
+            )}
+        </fieldset>
+    );
 }

@@ -180,7 +180,7 @@ export default async function NewsPostPage({ params, }: {
     const copy=campaignCopy(locale);
     const db=getSupabase();
     const {data:related}=await db.from("Campaign").select("id,slug,title").contains("newsIds",[post.id]).in("campaignStatus",["ACTIVE","IN_PROGRESS","COMPLETED"]);
-    if(related?.length&&locale!=="ar"){
+    if(related?.length){
       const {data}=await db.from("CampaignTranslation").select("campaignId,title").in("campaignId",related.map(c=>c.id)).eq("locale",locale);
       for(const c of related)c.title=data?.find(t=>t.campaignId===c.id)?.title||c.title;
     }
