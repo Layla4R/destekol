@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { adminFetch,clearAdminToken } from "@/lib/admin-fetch";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname,useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAdminBranding } from "./AdminBranding";
 import { adminPagePolicy, policyAllows } from '@/lib/admin-policy';
 const NAV: {
@@ -44,11 +44,10 @@ export default function AdminSidebar({ access }: { access: { role: string; isSta
     const [language, setLanguage] = useState("ar");
     useEffect(() => setLanguage(new URLSearchParams(window.location.search).get("lang") || navigator.language.split("-")[0]), []);
     const pathname = usePathname();
-    const router = useRouter();
     async function logout() {
         clearAdminToken();
-        await adminFetch("/api/admin/auth/logout", { method: "POST" });
-        router.push("/admin/login");
+        const response = await adminFetch("/api/admin/auth/logout", { method: "POST" });
+        if (response.ok) window.location.replace("/admin/login");
     }
     const groups = ["", "Content", "Operations", "Admin"];
     return (

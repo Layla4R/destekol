@@ -85,7 +85,7 @@ test('session roles and permissions come from the current database, not stale JW
  const {SignJWT}=require('jose');const secret=new TextEncoder().encode('test-only-session-secret-1234567890123456');
  const token=await new SignJWT({email:'staff@example.invalid',role:'ADMIN',permissions:['subscribers.export'],site:'destekol'}).setProtectedHeader({alg:'HS256'}).setExpirationTime('1h').sign(secret);
  let current={id:'staff',email:'staff@example.invalid',role:'VIEWER',isStaff:true,permissions:['users.view']};
- const auth=load('lib/auth.ts',{'next/headers':{cookies:()=>({get:()=>({value:token})})},'./request-site':{getRequestSite:()=>({id:'destekol'})},'./session-secret':{getSessionSecret:()=>secret},'./supabase':{getSupabase:()=>({from:()=>({select(){return this},eq(){return this},async maybeSingle(){return {data:current,error:null}}})})},'./tenant':{isSiteSession:(p,s)=>p.site===s}});
+ const auth=load('lib/auth.ts',{'next/headers':{cookies:()=>({get:()=>({value:token})})},'./request-site':{getRequestSite:()=>({id:'destekol'})},'./session-secret':{getSessionSecret:()=>secret},'./supabase':{getSupabase:()=>({from:()=>({select(){return this},eq(){return this},async maybeSingle(){return {data:current,error:null}}})})},'./tenant':{isSiteSession:(p,s)=>p.site===s},'./admin-auth-config':load('lib/admin-auth-config.ts'),'./admin-entra':{}});
  let session=await auth.getAdminSession();assert.equal(session.role,'VIEWER');assert.equal(permissions.hasPermission(session,'subscribers.export'),false);
  current={...current,permissions:[]};session=await auth.getAdminSession();assert.equal(permissions.hasPermission(session,'users.view'),false);
  current={...current,role:'FINANCE',accessExpiresAt:'2000-01-01T00:00:00Z'};assert.equal(await auth.getAdminSession(),null);

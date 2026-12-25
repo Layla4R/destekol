@@ -1,4 +1,5 @@
 import { adminLanding } from "@/lib/admin-policy";
+import { legacyAdminEnabled } from "@/lib/admin-auth-config";
 import { createAdminSession } from "@/lib/auth";
 import { getSessionSecret } from "@/lib/session-secret";
 import { getSupabase } from "@/lib/supabase";
@@ -21,6 +22,9 @@ function checkRateLimit(ip: string): boolean {
     return true;
 }
 export async function POST(req: NextRequest) {
+    if (!legacyAdminEnabled()) {
+        return NextResponse.json({ error: "Sign in with Microsoft." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+    }
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
     if (!checkRateLimit(ip)) {
         return NextResponse.json({ error: "Too many login attempts. Please wait 15 minutes." }, { status: 429 });

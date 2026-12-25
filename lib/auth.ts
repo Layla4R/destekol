@@ -4,7 +4,19 @@ import { getRequestSite } from "./request-site";
 import { getSessionSecret } from "./session-secret";
 import { getSupabase } from "./supabase";
 import { isSiteSession } from "./tenant";
-const COOKIE_NAME = "destekol_admin_session";
+import { adminAuthMode, entraAdminCookie, entraCookieOptions, entraTransactionCookie, getEntraAdminConfig, legacyAdminCookie, legacyAdminEnabled, openEntraCookie } from "./admin-auth-config";
+import { mappedAdminId } from "./admin-entra";
+
+const adminRoles = ["ADMIN", "EDITOR", "VIEWER", "FINANCE", "COMPLAINTS"];
+
+export async function getEligibleAdmin(field: "id" | "email", value: string) {
+    const { data: user, error } = await getSupabase().from("User")
+        .select("id, email, role, isStaff, permissions, accessExpiresAt").eq(field, value).maybeSingle();
+    if (error || !user || !(user.role === "ADMIN" || user.isStaff === true) || !adminRoles.includes(user.role)) return null;
+    if (user.accessExpiresAt && !(Date.parse(user.accessExpiresAt) > Date.now())) return null;
+    return { id: user.id as string, email: user.email as string, role: user.role as string, isStaff: user.isStaff === true, permissions: Array.isArray(user.permissions) ? user.permissions as string[] : [], site: getRequestSite().id };
+}
+
 export async function createAdminSession(email: string, role = "ADMIN"): Promise<string> {
     const token = await new SignJWT({ email, role, site: getRequestSite().id })
         .setProtectedHeader({ alg: "HS256" })
@@ -12,7 +24,9 @@ export async function createAdminSession(email: string, role = "ADMIN"): Promise
         .setExpirationTime("7d")
         .sign(getSessionSecret());
     const isProd = process.env.NODE_ENV === "production";
-    cookies().set(COOKIE_NAME, token, {
+    const jar = cookies();
+    jar.set(entraAdminCookie, "", { ...entraCookieOptions, sameSite: "lax", maxAge: 0 });
+    jar.set(legacyAdminCookie, token, {
         httpOnly: true,
         secure: isProd,
         sameSite: isProd ? "strict" : "lax",
@@ -22,32 +36,40 @@ export async function createAdminSession(email: string, role = "ADMIN"): Promise
     return token;
 }
 export function clearAdminSession() {
-    cookies().delete(COOKIE_NAME);
+    const jar = cookies();
+    jar.delete(legacyAdminCookie);
+    jar.set(entraAdminCookie, "", { ...entraCookieOptions, sameSite: "lax", maxAge: 0 });
+    jar.set(entraTransactionCookie, "", { ...entraCookieOptions, sameSite: "none", maxAge: 0 });
 }
 export async function getAdminSession(req?: {
+    method?: string;
     headers: {
         get: (k: string) => string | null;
     };
 }) {
-    let token = cookies().get(COOKIE_NAME)?.value;
-    if (!token && req) {
-        const auth = req.headers.get("authorization") || req.headers.get("Authorization");
-        if (auth?.startsWith("Bearer "))
-            token = auth.slice(7);
-    }
-    if (!token)
-        return null;
     try {
-        const { payload } = await jwtVerify(token, getSessionSecret(), { algorithms: ["HS256"] });
+        const jar = cookies();
+        const entraToken = jar.get(entraAdminCookie)?.value;
+        const mode = adminAuthMode();
+        if ((mode === "pilot" || mode === "entra") && entraToken) {
+            const requestHeaders = headers();
+            const config = getEntraAdminConfig(requestHeaders.get("host"));
+            if (!config) return null;
+            const origin = requestHeaders.get("origin");
+            const mutation = req?.method && !["GET", "HEAD", "OPTIONS"].includes(req.method);
+            if ((origin !== null || mutation) && origin !== config.origin) return null;
+            const { sub, oid } = await openEntraCookie(config, "session", entraToken);
+            if (typeof sub !== "string" || typeof oid !== "string" || mappedAdminId(oid) !== sub) return null;
+            return await getEligibleAdmin("id", sub);
+        }
+        if (!legacyAdminEnabled()) return null;
+        const bearer = req?.headers.get("authorization");
+        const token = jar.get(legacyAdminCookie)?.value || (bearer?.startsWith("Bearer ") ? bearer.slice(7) : null);
+        if (!token) return null;
+        const { payload } = await jwtVerify(token, getSessionSecret(), { algorithms: ["HS256"], requiredClaims: ["exp"] });
         if (!isSiteSession(payload, getRequestSite().id) || typeof payload.email !== "string")
             return null;
-        // Membership and role are rechecked in this site's schema, so removal takes effect immediately.
-        const { data: user, error } = await getSupabase().from("User")
-            .select("id, email, role, isStaff, permissions, accessExpiresAt").eq("email", payload.email).maybeSingle();
-        if (error || !user || !(user.role === "ADMIN" || user.isStaff === true) || !["ADMIN", "EDITOR", "VIEWER", "FINANCE", "COMPLAINTS"].includes(user.role))
-            return null;
-        if (user.accessExpiresAt && Date.parse(user.accessExpiresAt) <= Date.now()) return null;
-        return { id: user.id as string, email: user.email as string, role: user.role as string, isStaff: user.isStaff === true, permissions: Array.isArray(user.permissions) ? user.permissions as string[] : [], site: getRequestSite().id };
+        return await getEligibleAdmin("email", payload.email);
     }
     catch {
         return null;
