@@ -1,5 +1,6 @@
 import { acceptsDonations, readAccountability } from '@/lib/campaign-lifecycle';
 import { campaignCopy, campaignCountry } from '@/lib/campaign-copy';
+import { campaignFunding } from '@/lib/campaign-funding';
 import { ProjectStatus } from '@/components/site/ProjectCard';
 import ProjectImpact, { Publication } from '@/components/site/ProjectImpact';
 import CampaignCard from '@/components/blocks/CampaignCard';
@@ -64,6 +65,7 @@ export default async function CampaignDetailPage({ params }: { params: Params })
   const goal = Number(campaign.goalAmount) || 0,
     raised = Number(campaign.raisedAmount) || 0,
     currency = campaign.currency || 'USD';
+  const funding = campaignFunding(campaign.id, raised, goal, locale);
   const plan = readCampaignPlan(campaign.projectPlan);
   const published =
     plan.approved &&
@@ -191,7 +193,7 @@ export default async function CampaignDetailPage({ params }: { params: Params })
                   />
                   <div className="campaign-detail-funding-state">
                     <span>{t[status as 'ACTIVE' | 'IN_PROGRESS']}</span>
-                    {raised === 0 && <p>{copy.zero}</p>}
+                    {raised === 0 && !funding && <p>{copy.zero}</p>}
                   </div>
                 </>
               ) : (
@@ -201,7 +203,7 @@ export default async function CampaignDetailPage({ params }: { params: Params })
                     <dl className="space-y-4">
                       {[
                         [t.goal, money(goal)],
-                        [t.raised, money(raised)],
+                        [funding?.label ?? t.raised, money(funding?.amount ?? raised)],
                       ].map(([k, v]) => (
                         <div key={k} className="flex justify-between flex-wrap gap-2">
                           <dt>{k}</dt>

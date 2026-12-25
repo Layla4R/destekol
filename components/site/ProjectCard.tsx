@@ -2,6 +2,7 @@ import Link from 'next/link';
 import CampaignCard from '@/components/blocks/CampaignCard';
 import { campaignCopy, campaignCountry } from '@/lib/campaign-copy';
 import { acceptsDonations, PUBLIC_STATUSES } from '@/lib/campaign-lifecycle';
+import { campaignFunding } from '@/lib/campaign-funding';
 import Icon from '@/components/icons';
 type Status = (typeof PUBLIC_STATUSES)[number];
 export function ProjectStatus({ status, locale }: { status: Status; locale: string }) {
@@ -31,7 +32,8 @@ export default function ProjectCard({ campaign: c, locale, amounts = [], dict }:
   const country = campaignCountry(c.country, locale);
   const goal = Math.max(0, Number(c.goalAmount) || 0);
   const raised = Math.max(0, Number(c.raisedAmount) || 0);
-  const pct = goal > 0 ? Math.min(100, Math.floor(100 * raised / goal)) : 0;
+  const funding = campaignFunding(c.id, raised, goal, locale);
+  const pct = funding?.percentage ?? (goal > 0 ? Math.min(100, Math.floor(100 * raised / goal)) : 0);
   const currency = c.currency || 'USD';
   const format = new Intl.NumberFormat(locale === 'ar' && currency === 'USD' ? 'en-US' : locale, {
     style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2,
@@ -59,7 +61,7 @@ export default function ProjectCard({ campaign: c, locale, amounts = [], dict }:
           {(status === 'ACTIVE' || open) && (
             <div className="giving-funding">
               <div className="giving-figures">
-                <div>{t.raised}<bdi>{format.format(raised)}</bdi></div>
+                <div>{funding?.label ?? t.raised}<bdi>{format.format(funding?.amount ?? raised)}</bdi></div>
                 {goal > 0 && <>
                   <strong dir="ltr">{pct}%</strong>
                   <div>{t.goal}<bdi>{format.format(goal)}</bdi></div>

@@ -1,5 +1,6 @@
 "use client";
 import { campaignCopy, campaignCountry } from '@/lib/campaign-copy';
+import { campaignFunding } from '@/lib/campaign-funding';
 import PaymentCheckout from "@/components/site/PaymentCheckout";
 import { getMonthlyImpactMessage } from '@/lib/monthly-donation-copy';
 import Icon from "@/components/icons";
@@ -141,12 +142,14 @@ export default function CampaignCard({ children, campaignStatus, id, slug, title
             key);
     };
     const safeGoal = Number(goalAmount) || 0;
-    const safeRaised = Number(raisedAmount) || 0;
+    const donations = Number(raisedAmount) || 0;
+    const funding = campaignFunding(id, donations, safeGoal, locale);
+    const safeRaised = funding?.amount ?? donations;
     const percentage = safeGoal > 0
         ? Math.round((safeRaised / safeGoal) *
             100)
         : 0;
-    const pct = Math.min(100, Math.max(0, percentage));
+    const pct = funding?.percentage ?? Math.min(100, Math.max(0, percentage));
     const cat = categoryMeta(category, locale);
     const prefix = locale === "ar" && variant !== "destekol"
         ? ""
@@ -245,7 +248,7 @@ export default function CampaignCard({ children, campaignStatus, id, slug, title
         {campaignStatus&&<span className="text-sm font-bold text-brand">{campaignCopy(locale)[campaignStatus]}</span>}
         <Link href={prefix + "/campaigns/" + slug}><h3>{title}</h3><p>{summary}</p></Link>
         {campaignStatus==='IN_PROGRESS'&&<Link href={prefix+'/campaigns/'+slug+'#updates'} className="text-sm underline text-brand">{campaignCopy(locale).updates}</Link>}
-        <dl className="dc-funding">{[[labels.goal,safeGoal],[labels.raised,safeRaised],[labels.remaining,Math.max(0,safeGoal-safeRaised)]].map(([label,value]) => <div key={String(label)}><dt>{label}</dt><dd>{money(Number(value))}</dd></div>)}</dl>
+        <dl className="dc-funding">{[[labels.goal,safeGoal],[funding?.label ?? labels.raised,safeRaised],[labels.remaining,Math.max(0,safeGoal-safeRaised)]].map(([label,value]) => <div key={String(label)}><dt>{label}</dt><dd>{money(Number(value))}</dd></div>)}</dl>
         <div className="dc-progress" role="progressbar" aria-label={title} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: pct + "%" }}/></div>
         <div className="dc-totals"><b>{pct}%</b><span><strong>{money(safeRaised)}</strong> / {money(safeGoal)}</span></div>
         {controls}
