@@ -8,6 +8,7 @@ import CountUp from "@/components/blocks/CountUp";
 import NewsletterForm from "@/components/blocks/NewsletterForm";
 import Icon from "@/components/icons";
 import ProjectCard from "@/components/site/ProjectCard";
+import CardCarousel from "@/components/site/CardCarousel";
 import { campaignCopy } from "@/lib/campaign-copy";
 import CardDescription from "@/components/site/CardDescription";
 import DestekolAchievements from "@/components/site/DestekolAchievements";
@@ -342,7 +343,8 @@ export default function BlockRenderer({ section, context = {}, }: {
             campaigns = normalizeDestekolBrandCopy(campaigns, locale);
             if (p.onlyFeatured)
                 campaigns = campaigns.filter((c) => c.isFeatured);
-            campaigns = campaigns.slice(0, p.limit || 6);
+            if (!context?.isHomePage)
+                campaigns = campaigns.slice(0, p.limit || 6);
             const isEnglish = locale === "en";
             const isTurkish = locale === "tr";
             const isFrench = locale === "fr";
@@ -389,13 +391,18 @@ export default function BlockRenderer({ section, context = {}, }: {
                     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(campaignsListSchema) }}/>
                     <h2 className="giving-heading">{heading}</h2>
                     {p.subtitle && <p className="giving-intro">{p.subtitle}</p>}
-                    <div className="giving-grid">
-                        {campaigns.map(c => <ProjectCard key={c.id} campaign={c} locale={locale} amounts={context.donationAmounts} dict={dict}/>)}
-                        {!campaigns.length && <p className="text-muted">{noCampaignsText}</p>}
-                    </div>
-                    <Link href={getLocalizedLink("/campaigns")} className="giving-all">
-                        {viewAllText}<Icon name={isRTL ? "arrow-left" : "arrow-right"} size={16}/>
-                    </Link>
+                    {campaigns.length ? (
+                        <CardCarousel grouped autoAdvance locale={locale} href={getLocalizedLink("/campaigns")}>
+                            {campaigns.map(c => <ProjectCard key={c.id} campaign={c} locale={locale} amounts={context.donationAmounts} dict={dict}/>)}
+                        </CardCarousel>
+                    ) : (
+                        <>
+                            <p className="giving-intro">{noCampaignsText}</p>
+                            <Link href={getLocalizedLink("/campaigns")} className="giving-all">
+                                {viewAllText}<Icon name={isRTL ? "arrow-left" : "arrow-right"} size={16}/>
+                            </Link>
+                        </>
+                    )}
                 </section>;
             }
             return (<section dir={locale === "ar" ? "rtl" : "ltr"} className="py-20 sm:py-24 bg-white">

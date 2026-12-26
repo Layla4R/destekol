@@ -452,7 +452,7 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
             { key: "eyebrow", label: "Section Label", type: "text" },
             { key: "title", label: "Title", type: "text" },
             { key: "subtitle", label: "Subtitle", type: "text" },
-            { key: "limit", label: "Max Campaigns to Show", type: "number" },
+            { key: "limit", label: "Max Campaigns to Show (outside the home page)", type: "number" },
             { key: "onlyFeatured", label: "Featured Campaigns Only", type: "boolean" },
         ],
     },
