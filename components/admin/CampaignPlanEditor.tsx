@@ -65,6 +65,8 @@ export default function CampaignPlanEditor({
   const [locale, setLocale] = useState<PlanLocale>('ar');
   const update = (patch: Partial<CampaignPlan>) =>
     onChange({ ...value, ...patch, approved: false, approvedAt: '', approvedBy: '' });
+  const updateItem = (index: number, item: CampaignPlan['budget'][number]) =>
+    update({ budget: value.budget.map((row, rowIndex) => rowIndex === index ? item : row) });
   const errors = campaignPlanErrors(value, goal, category);
   const textField = (key: keyof typeof value.texts.ar, label: string) => (
     <label>
@@ -82,8 +84,18 @@ export default function CampaignPlanEditor({
   return (
     <section className="space-y-5 rounded-2xl border border-line bg-slate-50 p-4 sm:p-5 text-sm">
       <h2 className="font-bold text-lg">Targets & implementation</h2>
+      <Languages value={locale} onChange={setLocale} />
       {value.budget.map((row, i) => (
-        <div key={i} className="grid gap-4 sm:grid-cols-3">
+        <div key={i} className="grid gap-4 rounded-xl border border-line p-3 sm:grid-cols-3">
+          <label className="sm:col-span-3">
+            Item name
+            <input
+              className={field}
+              dir={locale === 'ar' ? 'rtl' : 'ltr'}
+              value={row.labels[locale]}
+              onChange={(e) => updateItem(i, { ...row, labels: { ...row.labels, [locale]: e.target.value } })}
+            />
+          </label>
           {(['unitCost', 'quantity'] as const).map((key) => (
             <label key={key}>
               {key === 'unitCost' ? 'Unit Cost (' + currency + ')' : 'Target Quantity'}
@@ -94,31 +106,29 @@ export default function CampaignPlanEditor({
                 step={key === 'quantity' ? 1 : 0.01}
                 value={row[key] || ''}
                 onChange={(e) =>
-                  update({
-                    budget: value.budget.map((r, index) =>
-                      index === i ? { ...r, [key]: Number(e.target.value) } : r,
-                    ),
-                  })
+                  updateItem(i, { ...row, [key]: Number(e.target.value) })
                 }
               />
             </label>
           ))}
-          {i === 0 ? (
-            <label>
-              Target Beneficiaries
-              <input
-                className={field}
-                type="number"
-                min={1}
-                value={value.targetBeneficiaries ?? ''}
-                onChange={(e) => update({ targetBeneficiaries: e.target.value ? Number(e.target.value) : null })}
-              />
-            </label>
-          ) : (
-            <span>{row.labels[locale]}</span>
+          {value.budget.length > 1 && (
+            <button type="button" className="self-end rounded-lg border border-line bg-white p-3"
+              onClick={() => update({ budget: value.budget.filter((_, index) => index !== i) })}>
+              Remove item
+            </button>
           )}
         </div>
       ))}
+      <button type="button" className="rounded-lg border border-line bg-white px-4 py-2"
+        disabled={value.budget.length >= 50}
+        onClick={() => update({ budget: [...value.budget, { labels: { ar: '', tr: '', en: '', fr: '' }, quantity: 0, unitCost: 0 }] })}>
+        Add item
+      </button>
+      <label className="block">
+        Target Beneficiaries
+        <input className={field} type="number" min={1} value={value.targetBeneficiaries ?? ''}
+          onChange={(e) => update({ targetBeneficiaries: e.target.value ? Number(e.target.value) : null })} />
+      </label>
       <p className="text-xs text-muted">
         Planned budget · {budgetTotal(value)} / {goal} {currency}
       </p>
@@ -135,7 +145,6 @@ export default function CampaignPlanEditor({
           </label>
         ))}
       </div>
-      <Languages value={locale} onChange={setLocale} />
       <div className="grid gap-4 sm:grid-cols-2">
         {textField('location', 'Implementation Location · public area only')}
         {textField('beneficiaryUnit', 'Beneficiary Unit')}

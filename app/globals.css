@@ -49,6 +49,11 @@
 .campaign-budget-scroll table { width: 100%; text-align: start; font-size: 13px; border-collapse: collapse; }
 .campaign-budget-scroll th, .campaign-budget-scroll td { text-align: start; padding: 13px 10px; border-bottom: 1px solid #dce9ef; }
 .campaign-budget-scroll thead, .campaign-budget-scroll tfoot { background: #edf7f9; color: #063962; }
+.campaign-item-prices { border: 1px solid #dce9ef; border-radius: 12px; }
+.campaign-item-prices thead { color: #fff; background: #1d3a66; }
+.campaign-item-prices tfoot { color: #fff; background: #13807a; }
+.campaign-item-prices :is(th, td):not(:first-child) { white-space: nowrap; }
+.campaign-item-prices-note { margin-top: 12px; padding-inline-start: 12px; border-inline-start: 3px solid #dda327; }
 .campaign-detail-updates { display: grid; gap: 20px; }
 .campaign-detail-updates time { font-size: 12px; color: #637f92; }
 .campaign-gallery { min-width: 0; padding-top: 8px; }

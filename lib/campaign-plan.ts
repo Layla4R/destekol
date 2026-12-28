@@ -71,6 +71,8 @@ export function campaignPlanErrors(plan: CampaignPlan, goal: number, category: s
     for (const locale of PLAN_LOCALES) {
       const t = plan.texts[locale];
       if (!t.location || !t.beneficiaryUnit || (category==='medical' && !t.healthReview)) errors.push(locale + ' — complete location, beneficiary unit and any medical review.');
+      if ((plan.budget.length > 1 || plan.budget.some(row => PLAN_LOCALES.some(l => row.labels[l]))) &&
+          plan.budget.some(row => !row.labels[locale])) errors.push(locale + ' — translate every budget item.');
     }
     return errors;
   }

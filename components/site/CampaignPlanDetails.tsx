@@ -78,7 +78,7 @@ export default function CampaignPlanDetails({
           </section>
         ))}
       </div>
-      {plan.simplified && plan.budget.length === 1 ? (
+      {plan.simplified && plan.budget.length === 1 && !plan.budget[0].labels[language] ? (
         <dl className="campaign-plan-facts">
           <div>
             <dt>{campaignCopy(language).quantity}</dt>
@@ -96,7 +96,7 @@ export default function CampaignPlanDetails({
           <h3 className="campaign-budget-title">
             {copy.budget} · {currency}
           </h3>
-          <div className="campaign-budget-scroll">
+          <div className={plan.simplified ? 'campaign-budget-scroll campaign-item-prices' : 'campaign-budget-scroll'}>
             <table>
               <thead>
                 <tr>
@@ -125,6 +125,12 @@ export default function CampaignPlanDetails({
               </tfoot>
             </table>
           </div>
+          {plan.simplified && currency.toUpperCase() === 'USD' && <p className="campaign-item-prices-note">{{
+            ar: 'الأسعار بالدولار الأمريكي، وقابلة للتحديث بحسب الظروف الميدانية.',
+            en: 'Prices are in US dollars and may change with conditions on the ground.',
+            fr: 'Les prix sont en dollars américains et peuvent évoluer selon les conditions sur le terrain.',
+            tr: 'Fiyatlar ABD doları cinsindendir ve sahadaki koşullara göre güncellenebilir.',
+          }[language]}</p>}
         </>
       )}
     </section>
