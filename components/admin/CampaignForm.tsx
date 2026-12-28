@@ -53,6 +53,7 @@ const COUNTRIES = [
   { value: 'ليبيا', label: 'Libya 🇱🇾' },
   { value: 'أفغانستان', label: 'Afghanistan 🇦🇫' },
   { value: 'الصومال', label: 'Somalia 🇸🇴' },
+  { value: 'تشاد', label: 'Chad 🇹🇩' },
   { value: 'تركيا', label: 'Turkey 🇹🇷' },
   { value: 'المغرب', label: 'Morocco 🇲🇦' },
 ];

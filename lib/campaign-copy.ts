@@ -174,6 +174,7 @@ export function campaignCountry(country: string | null, locale: string) {
         ليبيا: 'LY',
         أفغانستان: 'AF',
         الصومال: 'SO',
+        تشاد: 'TD',
         تركيا: 'TR',
         المغرب: 'MA',
       } as Record<string, string>
