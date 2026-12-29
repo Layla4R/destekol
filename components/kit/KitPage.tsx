@@ -2,15 +2,15 @@
 
 import Image from "next/image";
 import { useEffect, useState, type MouseEvent } from "react";
-import { ArrowUpRight, FileText, Folder, Handshake, Leaf, Link as LinkIcon, Mail, Play, type LucideIcon } from "lucide-react";
-import { KIT_LOCALES, KIT_URL, LANGUAGE_COOKIE, getKitResourceUrl, kitResourceOpensNewTab, type KitLinkId, type KitLocale, type KitResource } from "@/lib/kit-config";
+import { ArrowUpRight, ChevronDown, FileText, Folder, Handshake, Leaf, Link as LinkIcon, Mail, MoonStar, Play, Snowflake, type LucideIcon } from "lucide-react";
+import { KIT_LOCALES, KIT_URL, LANGUAGE_COOKIE, getKitCampaign, getKitDriveUrl, getKitFolderTitle, getKitResourceUrl, kitResourceOpensNewTab, type KitLinkId, type KitLocale, type KitResource } from "@/lib/kit-config";
 import { KIT_COPY } from "@/lib/kit-copy";
 import { LOCALE_NAMES } from "@/lib/locales";
 import styles from "./kit.module.css";
 import { trackKitResourceClick, trackLanguageSelection } from "@/lib/analytics";
 
 const RESOURCE_ICONS: Record<KitLinkId | "link", LucideIcon> = {
-    website: LinkIcon, brochure: FileText, portfolio: Folder,
+    website: FileText, brochure: FileText, portfolio: Folder, ramadan: MoonStar, winter: Snowflake,
     sustainability: Leaf, video: Play, partnerships: Handshake, contact: Mail, link: LinkIcon,
 };
 
@@ -59,13 +59,11 @@ export default function KitPage({ initialLocale, resources }: { initialLocale: K
         <main className={styles.page} lang={locale} dir={direction}>
             <section className={styles.card} aria-label={copy.title}>
                 <header>
-                    <div className={styles.banner}>
-                        <Image src="/kit/banner-center.webp?v=1" alt="" fill priority sizes="100vw" className={styles.bannerImage} />
-                    </div>
                     <div className={styles.brand}>
                         <div className={styles.logoFrame}>
-                            <Image src="https://frfppicofkkeczdbndbi.supabase.co/storage/v1/object/public/media/destekol/uploads/1793703132925-rfgzex6uwj.png" alt="Destekol" fill priority sizes="(max-width: 380px) 85vw, 380px" className={styles.logo} />
+                            <Image src="/kit/destekol-logo.png" alt="Destekol" fill priority sizes="(max-width: 639px) 68vw, 460px" className={styles.logo} />
                         </div>
+                        <p className={styles.legalName} lang="tr" dir="ltr">DESTEK OL İNSANİ YARDIM VE KALKINMA DERNEĞİ</p>
                         <p className={styles.description}>{copy.organization}</p>
                         <h1 className={styles.pageTitle}>{copy.pageHeading}</h1>
                     </div>
@@ -80,12 +78,52 @@ export default function KitPage({ initialLocale, resources }: { initialLocale: K
                     ))}
                 </div>
                 <nav className={styles.resources} aria-label={copy.linksLabel}>
-                    {resources.length === 0 ? <p className={styles.empty}>{copy.noLinks}</p> : <ul>
+                    {resources.length === 0 ? <p className={styles.empty}>{copy.noLinks}</p> : <ul className={styles.resourceList}>
                         {resources.map(resource => {
                             const Icon = RESOURCE_ICONS[resource.icon || resource.id as KitLinkId] || LinkIcon;
                             const title = resource.titles?.[locale] || resource.titles?.en || copy.links[resource.id as KitLinkId];
                             const href = getKitResourceUrl(resource, locale);
                             const newTab = href ? kitResourceOpensNewTab(resource, href) : false;
+                            const campaign = getKitCampaign(resource);
+                            if (campaign && resource.enabled !== false) {
+                                const CampaignIcon = RESOURCE_ICONS[campaign];
+                                const folders = (resource.folders || []).map(folder => ({
+                                    id: folder.id, title: getKitFolderTitle(folder, locale), href: getKitDriveUrl(folder.url),
+                                }));
+                                const legacyHref = folders.some(folder => folder.href) ? null : href;
+                                return <li key={resource.id} data-resource={resource.id}>
+                                    <details className={styles.campaign} data-campaign={campaign}>
+                                        <summary className={styles.campaignSummary}>
+                                            <span className={styles.campaignIcon}><CampaignIcon size={25} aria-hidden="true" /></span>
+                                            <span className={styles.resourceTitle}>{title}</span>
+                                            <ChevronDown className={styles.chevron} size={19} aria-hidden="true" />
+                                        </summary>
+                                        <div className={styles.campaignBody}>
+                                            {folders.length > 0 && <ul className={styles.folders}>
+                                                {folders.map(({ id, title, href }) => <li key={id}>
+                                                    {href ? <a className={styles.folder} href={href} target="_blank" rel="noopener noreferrer"
+                                                        onClick={() => trackKitResourceClick(resource, href, locale)}
+                                                        onAuxClick={event => { if (event.button === 1) trackKitResourceClick(resource, href, locale); }}
+                                                        aria-label={`${title} — ${copy.newTab}`}>
+                                                        <Folder size={22} aria-hidden="true" /><span>{title}</span>
+                                                        <ArrowUpRight size={15} aria-hidden="true" />
+                                                    </a> : <div className={styles.folder} aria-disabled="true">
+                                                        <Folder size={22} aria-hidden="true" /><span>{title}</span>
+                                                        <span className={styles.comingSoon}>{copy.comingSoon}</span>
+                                                    </div>}
+                                                </li>)}
+                                            </ul>}
+                                            {legacyHref && <a className={styles.campaignDrive} href={legacyHref} target={newTab ? "_blank" : undefined}
+                                                rel={newTab ? "noopener noreferrer" : undefined}
+                                                onClick={event => clickResource(event, resource, legacyHref, newTab)}
+                                                onAuxClick={event => { if (event.button === 1) trackKitResourceClick(resource, legacyHref, locale); }}>
+                                                <LinkIcon size={16} aria-hidden="true" />{copy.campaignDrive}
+                                            </a>}
+                                            {!folders.length && !legacyHref && <p className={styles.campaignEmpty}>{copy.noFolders}</p>}
+                                        </div>
+                                    </details>
+                                </li>;
+                            }
                             const content = <>
                                 <ArrowUpRight className={styles.arrow} size={17} aria-hidden="true" />
                                 <span className={styles.resourceText}>

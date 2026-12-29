@@ -10,7 +10,7 @@ const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_c
 const KIT_ANALYTICS_NAMES: Record<KitLinkId, string> = {
     website: "official_website", brochure: "brochure", portfolio: "portfolio",
     sustainability: "sustainability_report", video: "promotional_video",
-    partnerships: "partnership", contact: "contact",
+    partnerships: "partnership", contact: "contact", ramadan: "ramadan", winter: "winter",
 };
 
 const SAVED_KIT_ANALYTICS_NAMES: Record<string, string> = {

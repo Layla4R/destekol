@@ -14,6 +14,8 @@ type KitCopy = {
     newTab: string;
     footer: string;
     noLinks: string;
+    noFolders: string;
+    campaignDrive: string;
     links: Record<KitLinkId, string>;
 };
 
@@ -32,9 +34,13 @@ export const KIT_COPY: Record<KitLocale, KitCopy> = {
         newTab: "opens in a new tab",
         footer: "One fixed link for all languages",
         noLinks: "Resources will be added here soon.",
+        noFolders: "Country folders will be added here soon.",
+        campaignDrive: "Campaign folder on Google Drive",
         links: {
             website: "Official Website",
             brochure: "Organization Brochure",
+            ramadan: "Ramadan 2027 Campaign",
+            winter: "Winter Campaign",
             portfolio: "Programs & Projects Portfolio",
             sustainability: "Sustainability Report",
             video: "Promotional Video",
@@ -56,9 +62,13 @@ export const KIT_COPY: Record<KitLocale, KitCopy> = {
         newTab: "yeni sekmede açılır",
         footer: "Tüm diller için tek kalıcı bağlantı",
         noLinks: "Kaynaklar yakında buraya eklenecek.",
+        noFolders: "Ülke klasörleri yakında eklenecek.",
+        campaignDrive: "Google Drive kampanya klasörü",
         links: {
             website: "Resmî Web Sitesi",
             brochure: "Kurumsal Tanıtım Broşürü",
+            ramadan: "2027 Ramazan Kampanyası",
+            winter: "Kış Kampanyası",
             portfolio: "Program ve Proje Portföyü",
             sustainability: "Sürdürülebilirlik Raporu",
             video: "Tanıtım Videosu",
@@ -72,7 +82,7 @@ export const KIT_COPY: Record<KitLocale, KitCopy> = {
         description: "المواد الرسمية للتعريف بدستك أول ومشاريعها الإنسانية وفرص الشراكة. رابط دائم واحد بالإنجليزية والتركية والعربية.",
         heroTitle: "أثرٌ للحياة",
         heroSubtitle: "عمل إنساني\nمن أجل عالم أكثر استدامة",
-        organization: "منظمة غير ربحية | العمل الإنساني والتنمية",
+        organization: "منظمة غير ربحية للعمل الإنساني والتنمية",
         tagline: "أثرٌ للحياة",
         languageLabel: "اختر لغتك",
         linksLabel: "مواد التعريف والتسويق والشراكة",
@@ -80,9 +90,13 @@ export const KIT_COPY: Record<KitLocale, KitCopy> = {
         newTab: "يفتح في علامة تبويب جديدة",
         footer: "رابط ثابت واحد لجميع اللغات",
         noLinks: "ستُضاف الروابط هنا قريبًا.",
+        noFolders: "ستُضاف مجلدات الدول هنا قريبًا.",
+        campaignDrive: "مجلد الحملة على Google Drive",
         links: {
             website: "الموقع الرسمي",
             brochure: "الكتيّب التعريفي بالمنظمة",
+            ramadan: "حملة رمضان 2027",
+            winter: "حملة الشتاء",
             portfolio: "ملف البرامج والمشاريع",
             sustainability: "تقرير الاستدامة",
             video: "الفيديو التعريفي",

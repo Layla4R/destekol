@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpRight, Plus, Save, Trash2, Link as LinkIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Folder, Plus, Save, Trash2, Link as LinkIcon } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useToast } from "@/components/admin/Toast";
-import { KIT_LOCALES, KIT_MAX_RESOURCES, getKitResourceUrl, moveKitResource, parseKitResources, type KitLinkId, type KitLocale, type KitResource } from "@/lib/kit-config";
+import { KIT_CAMPAIGNS, KIT_LOCALES, KIT_MAX_RESOURCES, createKitCampaign, getKitCampaign, getKitDriveUrl, getKitFolderTitle, getKitResourceUrl, moveKitResource, parseKitResources, type KitFolder, type KitLinkId, type KitLocale, type KitResource } from "@/lib/kit-config";
 import { KIT_COPY } from "@/lib/kit-copy";
 import { LOCALE_NAMES } from "@/lib/locales";
 
@@ -12,6 +12,7 @@ const fieldClass = "w-full rounded-xl border border-line bg-white px-3 py-2.5 te
 const iconLabels: Record<KitLinkId | "link", string> = {
     website: "الموقع الرسمي", brochure: "مستند", portfolio: "مجلد", sustainability: "ورقة نبات",
     video: "فيديو", partnerships: "شراكة", contact: "بريد", link: "رابط",
+    ramadan: "هلال رمضان", winter: "ثلج",
 };
 
 export default function KitLinksEditor({ canEdit }: { canEdit: boolean }) {
@@ -88,7 +89,7 @@ export default function KitLinksEditor({ canEdit }: { canEdit: boolean }) {
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
             <div>
                 <h1 className="text-2xl font-bold text-ink">إدارة روابط صفحة Kit</h1>
-                <p className="mt-2 text-sm text-muted">عدّل الروابط وأضف مواد جديدة بدون تعديل الكود. تبقى اللغات الثلاث على رابط واحد.</p>
+                <p className="mt-2 text-sm text-muted">عدّل الروابط وأضف مجلدات الدول لحملتي رمضان والشتاء.</p>
             </div>
             <a href="/kit" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-brand">
                 فتح الصفحة <ArrowUpRight size={17} />
@@ -108,6 +109,7 @@ export default function KitLinksEditor({ canEdit }: { canEdit: boolean }) {
                     <fieldset disabled={!canEdit || saving} className="min-w-0 space-y-4">
                         {resources.map((resource, index) => {
                             const fixed = !resource.id.startsWith("custom-");
+                            const campaign = getKitCampaign(resource);
                             const heading = resource.titles?.ar || KIT_COPY.ar.links[resource.id as KitLinkId] || resource.titles?.en;
                             return <article key={resource.id} className="rounded-2xl border border-line bg-white p-4 md:p-5" data-kit-editor={resource.id}>
                                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -144,6 +146,8 @@ export default function KitLinksEditor({ canEdit }: { canEdit: boolean }) {
                                         </div>)}
                                     </div>
                                 </details>
+                                {campaign && <CampaignFoldersEditor resourceId={resource.id} folders={resource.folders || []}
+                                    onChange={folders => update(resource.id, { folders })} />}
                                 {!fixed && <div className="mt-4 grid gap-3 sm:grid-cols-2">
                                     <label className="text-xs text-muted">الأيقونة<select value={resource.icon || "link"} onChange={event => update(resource.id, { icon: event.target.value as KitResource["icon"] })} className={`${fieldClass} mt-2`}>{Object.entries(iconLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                                     <label className="text-xs text-muted">اللون<select value={resource.tone} onChange={event => update(resource.id, { tone: event.target.value as KitResource["tone"] })} className={`${fieldClass} mt-2`}><option value="blue">أزرق</option><option value="green">أخضر</option><option value="gold">ذهبي</option></select></label>
@@ -151,6 +155,16 @@ export default function KitLinksEditor({ canEdit }: { canEdit: boolean }) {
                             </article>;
                         })}
                         {resources.length === 0 && <p className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-muted">لا توجد روابط. أضف رابطًا جديدًا، أو احفظ لإزالة جميع الروابط من الصفحة.</p>}
+                        {KIT_CAMPAIGNS.filter(campaign => !resources.some(resource => getKitCampaign(resource) === campaign)).map(campaign =>
+                            <button key={campaign} type="button" disabled={resources.length >= KIT_MAX_RESOURCES}
+                                onClick={() => {
+                                    setResources(previous => [...previous, createKitCampaign(campaign)]);
+                                    setDirty(true);
+                                    setError("");
+                                }} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-semibold text-brand disabled:opacity-50">
+                                <Plus size={17} />إضافة {KIT_COPY.ar.links[campaign]}
+                            </button>
+                        )}
                         <button type="button" onClick={addLink} disabled={resources.length >= KIT_MAX_RESOURCES} className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand/30 bg-brand/5 p-4 text-sm font-bold text-brand disabled:opacity-50"><Plus size={18} />إضافة رابط جديد</button>
                     </fieldset>
                     <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-4 shadow-lg">
@@ -164,6 +178,17 @@ export default function KitLinksEditor({ canEdit }: { canEdit: boolean }) {
                     <div className="space-y-2" dir={previewLocale === "ar" ? "rtl" : "ltr"}>{resources.map(resource => {
                         const title = resource.titles?.[previewLocale] || resource.titles?.en || KIT_COPY[previewLocale].links[resource.id as KitLinkId];
                         const url = getKitResourceUrl(resource, previewLocale);
+                        if (getKitCampaign(resource) && resource.enabled !== false) {
+                            return <details key={resource.id} className="rounded-xl border border-line px-3 py-2.5 text-sm text-ink">
+                                <summary className="cursor-pointer font-semibold">{title}</summary>
+                                <ul className="mt-2 grid grid-cols-2 gap-2">
+                                    {resource.folders?.map(folder => <li key={folder.id} className="flex min-w-0 items-center gap-2 rounded-lg bg-dashbg p-2">
+                                        <Folder size={15} className={getKitDriveUrl(folder.url) ? "shrink-0 text-amber-600" : "shrink-0 text-muted"} />
+                                        <span className="break-all">{getKitFolderTitle(folder, previewLocale) || "مجلد جديد"}</span>
+                                    </li>)}
+                                </ul>
+                            </details>;
+                        }
                         return <div key={resource.id} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-sm text-ink"><LinkIcon size={15} className="shrink-0 text-brand" /><span className="min-w-0 flex-1 break-words">{title}</span><span className={`text-[10px] ${url ? "text-green-700" : "text-muted"}`}>{url ? "مفعّل" : KIT_COPY[previewLocale].comingSoon}</span></div>;
                     })}</div>
                     <p className="mt-4 text-xs leading-relaxed text-muted">المعاينة تشمل التعديلات غير المحفوظة. الرابط العام: <span dir="ltr" className="inline-block">destekol.org/kit</span></p>
@@ -171,4 +196,51 @@ export default function KitLinksEditor({ canEdit }: { canEdit: boolean }) {
             </div>
         </>}
     </div>;
+}
+
+function CampaignFoldersEditor({ resourceId, folders, onChange }: {
+    resourceId: string;
+    folders: KitFolder[];
+    onChange: (folders: KitFolder[]) => void;
+}) {
+    function update(index: number, changes: Partial<KitFolder>) {
+        onChange(folders.map((folder, position) => position === index ? { ...folder, ...changes } : folder));
+    }
+
+    return <section className="mt-5 space-y-3 border-t border-line pt-4">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-ink"><Folder size={18} />مجلدات الدول</h3>
+        <p className="text-xs text-muted">أدخلي اسم الدولة بلغة واحدة على الأقل وألصقي رابط مجلدها في Google Drive. يظهر رابط الحملة العام عند عدم توفر روابط للدول.</p>
+        {folders.map((folder, index) => {
+            const heading = getKitFolderTitle(folder, "ar") || "مجلد جديد";
+            return <div key={folder.id} className="space-y-3 rounded-xl border border-line bg-dashbg p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="break-all text-sm font-semibold text-ink">{heading}</h4>
+                    <div className="flex items-center gap-2">
+                        <button type="button" aria-label={`رفع مجلد ${heading}`} disabled={index === 0}
+                            onClick={() => onChange(moveKitResource(folders, index, -1))} className="rounded-lg p-2 text-brand hover:bg-white disabled:opacity-35"><ArrowUp size={17} /></button>
+                        <button type="button" aria-label={`خفض مجلد ${heading}`} disabled={index === folders.length - 1}
+                            onClick={() => onChange(moveKitResource(folders, index, 1))} className="rounded-lg p-2 text-brand hover:bg-white disabled:opacity-35"><ArrowDown size={17} /></button>
+                        <button type="button" aria-label={`حذف مجلد ${heading}`} onClick={() => onChange(folders.filter(item => item.id !== folder.id))}
+                            className="inline-flex items-center gap-1 rounded-lg p-2 text-xs font-semibold text-red-600 hover:bg-white"><Trash2 size={16} />حذف</button>
+                    </div>
+                </div>
+                <div className="grid gap-3 md:grid-cols-3">
+                    {[...KIT_LOCALES].reverse().map(language => <label key={language} className="min-w-0 space-y-1 text-xs text-muted">
+                        <span>اسم الدولة · {LOCALE_NAMES[language]}</span>
+                        <input dir={language === "ar" ? "rtl" : "ltr"} lang={language} value={folder.titles[language] || ""} maxLength={160}
+                            onChange={event => update(index, { titles: { ...folder.titles, [language]: event.target.value } })} className={fieldClass} />
+                    </label>)}
+                </div>
+                <label className="block space-y-1 text-xs text-muted" htmlFor={`${resourceId}-folder-${folder.id}`}>
+                    <span>رابط Google Drive</span>
+                    <input id={`${resourceId}-folder-${folder.id}`} dir="ltr" inputMode="url" value={folder.url || ""} maxLength={2048}
+                        placeholder="https://drive.google.com/drive/folders/…" onChange={event => update(index, { url: event.target.value || null })} className={fieldClass} />
+                </label>
+            </div>;
+        })}
+        <button type="button" onClick={() => onChange([...folders, { id: crypto.randomUUID(), titles: {}, url: null }])}
+            className="inline-flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-brand hover:bg-dashbg">
+            <Plus size={16} />إضافة مجلد دولة
+        </button>
+    </section>;
 }

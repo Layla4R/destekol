@@ -47,7 +47,7 @@ test('additional links support titles, safe URLs and positions among the main it
 test('up and down controls reorder one resource while preserving IDs and boundary positions', () => {
     const original = defaults();
     const moved = config.moveKitResource(original, 0, 1);
-    assert.deepEqual(moved.map(row => row.id).slice(0, 3), ['brochure', 'website', 'portfolio']);
+    assert.deepEqual(moved.map(row => row.id), ['brochure', 'website', ...original.slice(2).map(row => row.id)]);
     assert.deepEqual(config.moveKitResource(moved, 1, -1).map(row => row.id), original.map(row => row.id));
     assert.deepEqual(config.moveKitResource(original, 0, -1), original);
     assert.deepEqual(config.moveKitResource(original, original.length - 1, 1), original);
@@ -157,7 +157,7 @@ test('obsolete visit-kit cards are discarded without losing configured resource 
     assert.deepEqual((await fixture.settings.readKitSettings()).resources.map(row => row.id), saved.map(row => row.id));
 });
 
-test('contact links open safely in all languages and the official slogan appears once below a photo-only banner', () => {
+test('contact links open safely in all languages on the Ramadan layout', () => {
     const React = require('react');
     const { renderToStaticMarkup } = require('react-dom/server');
     const copy = load('lib/kit-copy.ts');
@@ -176,10 +176,42 @@ test('contact links open safely in all languages and the official slogan appears
         assert.ok(!html.includes('data-resource="visits"'));
         assert.equal(html.split(copy.KIT_COPY[locale].heroTitle).length - 1, 1);
         assert.ok(!html.includes('bannerCopy'));
+        assert.ok(!html.includes('banner-center.webp'));
         assert.ok(!html.includes(copy.KIT_COPY[locale].heroSubtitle));
         assert.ok(html.includes(copy.KIT_COPY[locale].links.website));
         assert.match(html, /data-resource="website"[^]*?href="https:\/\/destekol.org\/"[^>]*target="_blank"/);
     }
+    const campaigns = config.parseKitResources(defaults()).filter(resource => resource.campaign);
+    campaigns[0].folders[0].url = 'https://drive.google.com/drive/folders/gaza';
+    campaigns[0].folders.push({ id: 'iraq', titles: { ar: 'العراق' }, url: 'https://drive.google.com/drive/folders/iraq' });
+    const html = renderToStaticMarkup(React.createElement(KitPage, { initialLocale: 'ar', resources: campaigns }));
+    assert.match(html, /<details[^>]+data-campaign="ramadan"[^>]*>.*href="https:\/\/drive.google.com\/drive\/folders\/gaza" target="_blank" rel="noopener noreferrer".*غزة.*العراق.*<details[^>]+data-campaign="winter"/);
+});
+
+test('existing seasonal links acquire country folders and changes persist using the existing admin API', async () => {
+    const fixture = routeFixture();
+    const legacy = [
+        { id: 'custom-old-ramadan', tone: 'blue', url: null, titles: { ar: 'رمضان 2027', en: 'Ramadan 2027' },
+            localizedUrls: { ar: 'https://drive.google.com/drive/folders/legacy' } },
+        { id: 'custom-old-winter', tone: 'blue', url: null, titles: { ar: 'حملة الشتاء', en: 'Winter Campaign' } },
+    ];
+    fixture.storage.seed({ sections: [{ type: 'kit_links', props: { resources: legacy } }] });
+    const rows = (await fixture.api.GET({})).body.resources;
+    assert.deepEqual(rows.map(row => row.campaign), ['ramadan', 'winter']);
+    assert.equal(config.getKitResourceUrl(rows[0], 'ar'), legacy[0].localizedUrls.ar);
+    assert.deepEqual(rows.map(row => row.folders[0].titles.ar), ['غزة', 'غزة']);
+    const gazaUrl = 'https://drive.google.com/drive/folders/gaza?usp=sharing';
+    rows[0].folders[0].url = gazaUrl;
+    rows[0].folders.push({ id: 'iraq', titles: { ar: 'العراق' }, url: 'https://drive.google.com.evil.invalid/drive/folders/iraq' });
+    assert.equal((await fixture.patch(rows)).status, 400);
+    rows[0].folders[1].url = 'https://drive.google.com/drive/folders/iraq';
+    rows[1].folders = [];
+    assert.equal((await fixture.patch(rows)).status, 200);
+    const saved = await fixture.storage.settings.readPublicKitResources();
+    assert.deepEqual(saved[0].folders.map(folder => folder.id), ['gaza', 'iraq']);
+    assert.equal(config.getKitDriveUrl(saved[0].folders[0].url), gazaUrl);
+    assert.equal(config.getKitFolderTitle(saved[0].folders[1], 'en'), 'العراق');
+    assert.deepEqual(saved[1].folders, []);
 });
 
 test('Kit anchors track once and same-tab documents use callback/fallback without breaking modified clicks', () => {
