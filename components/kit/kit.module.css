@@ -58,7 +58,7 @@
 .campaignDrive:focus-visible, .footer a:focus-visible { outline: 3px solid var(--kit-gold); outline-offset: 2px; }
 
 .resourceList, .folders { list-style: none; padding: 0; margin: 0; }
-.resourceList { display: grid; gap: 7px; }
+.resourceList { display: grid; gap: 11px; }
 .empty { padding: 20px 14px; text-align: center; color: #52667b; border: 1px dashed #cbd9e5; border-radius: 16px; }
 .resource, .campaignSummary {
     display: flex;
@@ -86,8 +86,9 @@ a.resource:hover, .campaignSummary:hover { border-color: #08758d; background: #f
 
 .campaign { border-radius: 15px; }
 .campaignSummary { cursor: pointer; list-style: none; }
+.page[dir="ltr"] .campaignSummary { flex-direction: row-reverse; }
 .campaignSummary::-webkit-details-marker { display: none; }
-.campaignSummary .resourceTitle { flex: 1; }
+.campaignSummary .resourceTitle { flex: 1; text-align: right; }
 .campaignIcon { display: grid; flex: 0 0 46px; height: 32px; place-items: center; border-radius: 18px; background: #d9eefb; color: #066090; }
 .campaign[open] .campaignSummary { min-height: 54px; color: #fff; background: var(--kit-deep-blue); border-color: var(--kit-deep-blue); }
 .campaign[open] .campaignIcon { background: #ffffff16; color: #fff; }
