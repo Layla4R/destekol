@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState, type MouseEvent } from "react";
 import { ArrowUpRight, ChevronDown, FileText, Folder, Handshake, Leaf, Link as LinkIcon, Mail, MoonStar, Play, Snowflake, type LucideIcon } from "lucide-react";
-import { KIT_LOCALES, KIT_URL, LANGUAGE_COOKIE, getKitCampaign, getKitDriveUrl, getKitFolderTitle, getKitResourceUrl, kitResourceOpensNewTab, type KitLinkId, type KitLocale, type KitResource } from "@/lib/kit-config";
+import { KIT_LOCALES, KIT_URL, LANGUAGE_COOKIE, getKitCampaign, getKitFolderTitle, getKitFolderUrl, getKitResourceUrl, kitResourceOpensNewTab, type KitLinkId, type KitLocale, type KitResource } from "@/lib/kit-config";
 import { KIT_COPY } from "@/lib/kit-copy";
 import { LOCALE_NAMES } from "@/lib/locales";
 import styles from "./kit.module.css";
@@ -88,7 +88,7 @@ export default function KitPage({ initialLocale, resources }: { initialLocale: K
                             if (campaign && resource.enabled !== false) {
                                 const CampaignIcon = RESOURCE_ICONS[campaign];
                                 const folders = (resource.folders || []).map(folder => ({
-                                    id: folder.id, title: getKitFolderTitle(folder, locale), href: getKitDriveUrl(folder.url),
+                                    id: folder.id, title: getKitFolderTitle(folder, locale), href: getKitFolderUrl(folder, locale),
                                 }));
                                 const legacyHref = folders.some(folder => folder.href) ? null : href;
                                 return <li key={resource.id} data-resource={resource.id}>

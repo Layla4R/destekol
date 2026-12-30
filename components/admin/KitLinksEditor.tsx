@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpRight, Folder, Plus, Save, Trash2, Link as LinkIcon } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useToast } from "@/components/admin/Toast";
-import { KIT_CAMPAIGNS, KIT_LOCALES, KIT_MAX_RESOURCES, KitFolderUrlError, createKitCampaign, getKitCampaign, getKitDriveUrl, getKitFolderTitle, getKitResourceUrl, moveKitResource, parseKitResources, type KitFolder, type KitLinkId, type KitLocale, type KitResource } from "@/lib/kit-config";
+import { KIT_CAMPAIGNS, KIT_LOCALES, KIT_MAX_RESOURCES, KitFolderUrlError, createKitCampaign, getKitCampaign, getKitFolderTitle, getKitFolderUrl, getKitResourceUrl, moveKitResource, parseKitResources, type KitFolder, type KitLinkId, type KitLocale, type KitResource } from "@/lib/kit-config";
 import { KIT_COPY } from "@/lib/kit-copy";
 import { LOCALE_NAMES } from "@/lib/locales";
 
@@ -193,7 +193,7 @@ export default function KitLinksEditor({ canEdit }: { canEdit: boolean }) {
                                 <summary className="cursor-pointer font-semibold">{title}</summary>
                                 <ul className="mt-2 grid grid-cols-2 gap-2">
                                     {resource.folders?.map(folder => <li key={folder.id} className="flex min-w-0 items-center gap-2 rounded-lg bg-dashbg p-2">
-                                        <Folder size={15} className={getKitDriveUrl(folder.url) ? "shrink-0 text-amber-600" : "shrink-0 text-muted"} />
+                                        <Folder size={15} className={getKitFolderUrl(folder, previewLocale) ? "shrink-0 text-amber-600" : "shrink-0 text-muted"} />
                                         <span className="break-all">{getKitFolderTitle(folder, previewLocale) || "مجلد جديد"}</span>
                                     </li>)}
                                 </ul>
@@ -220,11 +220,10 @@ function CampaignFoldersEditor({ resourceId, folders, errorField, onChange }: {
 
     return <section className="mt-5 space-y-3 border-t border-line pt-4">
         <h3 className="flex items-center gap-2 text-sm font-bold text-ink"><Folder size={18} />مجلدات الدول</h3>
-        <p className="text-xs text-muted">أدخلي اسم الدولة بلغة واحدة على الأقل وألصقي رابط مجلدها في Google Drive. يظهر رابط الحملة العام عند عدم توفر روابط للدول.</p>
+        <p className="text-xs text-muted">أدخلي اسم الدولة بلغة واحدة على الأقل. أضيفي رابط Drive لكل لغة، أو استخدمي الرابط المشترك للغات التي تتركينها فارغة.</p>
         {folders.map((folder, index) => {
             const heading = getKitFolderTitle(folder, "ar") || "مجلد جديد";
             const urlField = `${resourceId}-folder-${folder.id}`;
-            const invalidUrl = errorField === urlField;
             return <div key={folder.id} className="space-y-3 rounded-xl border border-line bg-dashbg p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="break-all text-sm font-semibold text-ink">{heading}</h4>
@@ -238,19 +237,19 @@ function CampaignFoldersEditor({ resourceId, folders, errorField, onChange }: {
                     </div>
                 </div>
                 <div className="grid gap-3 md:grid-cols-3">
-                    {[...KIT_LOCALES].reverse().map(language => <label key={language} className="min-w-0 space-y-1 text-xs text-muted">
-                        <span>اسم الدولة · {LOCALE_NAMES[language]}</span>
-                        <input dir={language === "ar" ? "rtl" : "ltr"} lang={language} value={folder.titles[language] || ""} maxLength={160}
-                            onChange={event => update(index, { titles: { ...folder.titles, [language]: event.target.value } })} className={fieldClass} />
-                    </label>)}
+                    {[...KIT_LOCALES].reverse().map(language => <div key={language} className="min-w-0 space-y-3">
+                        <label className="block space-y-1 text-xs text-muted">
+                            <span>اسم الدولة · {LOCALE_NAMES[language]}</span>
+                            <input dir={language === "ar" ? "rtl" : "ltr"} lang={language} value={folder.titles[language] || ""} maxLength={160}
+                                onChange={event => update(index, { titles: { ...folder.titles, [language]: event.target.value } })} className={fieldClass} />
+                        </label>
+                        <FolderUrlField id={`${urlField}-${language}`} label={`رابط Google Drive · ${LOCALE_NAMES[language]}`}
+                            value={folder.localizedUrls?.[language] || ""} invalid={errorField === `${urlField}-${language}`}
+                            onChange={value => update(index, { localizedUrls: { ...folder.localizedUrls, [language]: value } })} />
+                    </div>)}
                 </div>
-                <label className="block space-y-1 text-xs text-muted" htmlFor={urlField}>
-                    <span>رابط Google Drive</span>
-                    <input id={urlField} dir="ltr" inputMode="url" value={folder.url || ""} maxLength={2048}
-                        aria-invalid={invalidUrl || undefined} aria-describedby={invalidUrl ? `${urlField}-error` : undefined}
-                        placeholder="https://drive.google.com/drive/folders/…" onChange={event => update(index, { url: event.target.value || null })} className={fieldClass} />
-                </label>
-                {invalidUrl && <p id={`${urlField}-error`} className="text-xs text-red-700">ألصقي رابط Google Drive لهذا المجلد.</p>}
+                <FolderUrlField id={urlField} label="رابط Google Drive المشترك (اختياري)" value={folder.url || ""}
+                    invalid={errorField === urlField} onChange={value => update(index, { url: value || null })} />
             </div>;
         })}
         <button type="button" onClick={() => onChange([...folders, { id: crypto.randomUUID(), titles: {}, url: null }])}
@@ -258,4 +257,22 @@ function CampaignFoldersEditor({ resourceId, folders, errorField, onChange }: {
             <Plus size={16} />إضافة مجلد دولة
         </button>
     </section>;
+}
+
+function FolderUrlField({ id, label, value, invalid, onChange }: {
+    id: string;
+    label: string;
+    value: string;
+    invalid: boolean;
+    onChange: (value: string) => void;
+}) {
+    return <div>
+        <label className="block space-y-1 text-xs text-muted" htmlFor={id}>
+            <span>{label}</span>
+            <input id={id} dir="ltr" inputMode="url" value={value} maxLength={2048}
+                aria-invalid={invalid || undefined} aria-describedby={invalid ? `${id}-error` : undefined}
+                placeholder="https://drive.google.com/drive/folders/…" onChange={event => onChange(event.target.value)} className={fieldClass} />
+        </label>
+        {invalid && <p id={`${id}-error`} className="mt-1 text-xs text-red-700">ألصقي رابط Google Drive صالحًا في هذه الخانة.</p>}
+    </div>;
 }

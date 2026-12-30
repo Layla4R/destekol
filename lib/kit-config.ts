@@ -16,6 +16,7 @@ export type KitFolder = {
     id: string;
     titles: Partial<Record<KitLocale, string>>;
     url: string | null;
+    localizedUrls?: Partial<Record<KitLocale, string>>;
 };
 export type KitResource = {
     id: KitLinkId | `custom-${string}`;
@@ -77,6 +78,10 @@ export class KitFolderUrlError extends Error {
     constructor(public readonly fieldId: string, campaign: string, folder: string) {
         super(`${campaign} — ${folder} — أدخلي رابط Google Drive صالحًا لهذا المجلد.`);
     }
+}
+
+export function getKitFolderUrl(folder: KitFolder, locale: KitLocale): string | null {
+    return getKitDriveUrl(folder.localizedUrls?.[locale] || folder.url);
 }
 
 function legacyCampaign(titles: KitFolder["titles"]): KitCampaign | undefined {
@@ -160,13 +165,28 @@ export function parseKitResources(value: unknown): KitResource[] {
             folderIds.add(folder.id);
             const titles = checkedTitles(folder.titles);
             if (!Object.keys(titles).length) throw new Error("أدخل اسم الدولة بلغة واحدة على الأقل.");
-            const rawUrl = folder.url;
-            const cleanUrl = typeof rawUrl === "string" ? cleanKitDriveUrl(rawUrl) : "";
-            const url = getKitDriveUrl(cleanUrl);
-            if ((rawUrl != null && typeof rawUrl !== "string") || cleanUrl.length > 2048 || (cleanUrl && !url)) {
-                throw new KitFolderUrlError(`${resourceId}-folder-${folder.id}`, campaignTitle, getKitFolderTitle({ id: folder.id, titles, url: null }, "ar"));
+            const fieldId = `${resourceId}-folder-${folder.id}`;
+            const folderTitle = getKitFolderTitle({ id: folder.id, titles, url: null }, "ar");
+            function checkedFolderUrl(rawUrl: unknown, inputId: string) {
+                const cleanUrl = typeof rawUrl === "string" ? cleanKitDriveUrl(rawUrl) : "";
+                const url = getKitDriveUrl(cleanUrl);
+                if ((rawUrl != null && typeof rawUrl !== "string") || cleanUrl.length > 2048 || (cleanUrl && !url)) {
+                    throw new KitFolderUrlError(inputId, campaignTitle, folderTitle);
+                }
+                return url;
             }
-            return { id: folder.id, titles, url };
+            const url = checkedFolderUrl(folder.url, fieldId);
+            const localizedUrls: KitFolder["localizedUrls"] = {};
+            if (folder.localizedUrls !== undefined) {
+                if (!folder.localizedUrls || typeof folder.localizedUrls !== "object" || Array.isArray(folder.localizedUrls)) {
+                    throw new Error(`${campaignTitle} — ${folderTitle} — روابط اللغات غير صالحة.`);
+                }
+                for (const locale of KIT_LOCALES) {
+                    const localizedUrl = checkedFolderUrl(folder.localizedUrls[locale], `${fieldId}-${locale}`);
+                    if (localizedUrl) localizedUrls[locale] = localizedUrl;
+                }
+            }
+            return { id: folder.id, titles, url, ...(Object.keys(localizedUrls).length > 0 && { localizedUrls }) };
         });
     }
     return rows.map(raw => {

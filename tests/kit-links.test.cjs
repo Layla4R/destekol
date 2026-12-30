@@ -186,6 +186,20 @@ test('contact links open safely in all languages on the Ramadan layout', () => {
     campaigns[0].folders.push({ id: 'iraq', titles: { ar: 'العراق' }, url: 'https://drive.google.com/drive/folders/iraq' });
     const html = renderToStaticMarkup(React.createElement(KitPage, { initialLocale: 'ar', resources: campaigns }));
     assert.match(html, /<details[^>]+data-campaign="ramadan"[^>]*>.*href="https:\/\/drive.google.com\/drive\/folders\/gaza" target="_blank" rel="noopener noreferrer".*غزة.*العراق.*<details[^>]+data-campaign="winter"/);
+    for (const campaign of campaigns) {
+        campaign.folders[0].localizedUrls = Object.fromEntries(config.KIT_LOCALES.map(locale =>
+            [locale, `https://drive.google.com/drive/folders/${campaign.id}-${locale}`]));
+    }
+    for (const locale of config.KIT_LOCALES) {
+        const localizedHtml = renderToStaticMarkup(React.createElement(KitPage, { initialLocale: locale, resources: campaigns }));
+        for (const campaign of campaigns) {
+            const selected = campaign.folders[0].localizedUrls[locale];
+            assert.ok(localizedHtml.includes(`href="${selected}"`));
+            for (const other of Object.values(campaign.folders[0].localizedUrls).filter(url => url !== selected)) {
+                assert.ok(!localizedHtml.includes(`href="${other}"`));
+            }
+        }
+    }
 });
 
 test('existing seasonal links acquire country folders and changes persist using the existing admin API', async () => {
@@ -207,11 +221,19 @@ test('existing seasonal links acquire country folders and changes persist using 
         && error.fieldId === 'custom-old-ramadan-folder-iraq' && error.message.includes('العراق'));
     assert.equal((await fixture.patch(rows)).status, 400);
     rows[0].folders[1].url = 'https://drive.google.com/drive/folders/iraq';
+    const gazaArabic = 'https://drive.google.com/drive/folders/gaza-ar';
+    rows[0].folders[0].localizedUrls = { ar: gazaArabic, en: "", tr: 'https://example.invalid/' };
+    assert.throws(() => config.parseKitResources(rows), error => error instanceof config.KitFolderUrlError
+        && error.fieldId === 'custom-old-ramadan-folder-gaza-tr');
+    delete rows[0].folders[0].localizedUrls.tr;
     rows[1].folders = [];
     assert.equal((await fixture.patch(rows)).status, 200);
     const saved = await fixture.storage.settings.readPublicKitResources();
     assert.deepEqual(saved[0].folders.map(folder => folder.id), ['gaza', 'iraq']);
     assert.equal(saved[0].folders[0].url, gazaUrl);
+    assert.deepEqual(saved[0].folders[0].localizedUrls, { ar: gazaArabic });
+    assert.equal(config.getKitFolderUrl(saved[0].folders[0], 'ar'), gazaArabic);
+    assert.equal(config.getKitFolderUrl(saved[0].folders[0], 'en'), gazaUrl);
     assert.equal(config.getKitFolderTitle(saved[0].folders[1], 'en'), 'العراق');
     assert.deepEqual(saved[1].folders, []);
 });
