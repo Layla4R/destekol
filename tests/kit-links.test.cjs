@@ -201,15 +201,17 @@ test('existing seasonal links acquire country folders and changes persist using 
     assert.equal(config.getKitResourceUrl(rows[0], 'ar'), legacy[0].localizedUrls.ar);
     assert.deepEqual(rows.map(row => row.folders[0].titles.ar), ['غزة', 'غزة']);
     const gazaUrl = 'https://drive.google.com/drive/folders/gaza?usp=sharing';
-    rows[0].folders[0].url = gazaUrl;
+    rows[0].folders[0].url = '\u200f' + gazaUrl.replace('https://', '').replace('/gaza', '/ga\u200bza') + '\u200e';
     rows[0].folders.push({ id: 'iraq', titles: { ar: 'العراق' }, url: 'https://drive.google.com.evil.invalid/drive/folders/iraq' });
+    assert.throws(() => config.parseKitResources(rows), error => error instanceof config.KitFolderUrlError
+        && error.fieldId === 'custom-old-ramadan-folder-iraq' && error.message.includes('العراق'));
     assert.equal((await fixture.patch(rows)).status, 400);
     rows[0].folders[1].url = 'https://drive.google.com/drive/folders/iraq';
     rows[1].folders = [];
     assert.equal((await fixture.patch(rows)).status, 200);
     const saved = await fixture.storage.settings.readPublicKitResources();
     assert.deepEqual(saved[0].folders.map(folder => folder.id), ['gaza', 'iraq']);
-    assert.equal(config.getKitDriveUrl(saved[0].folders[0].url), gazaUrl);
+    assert.equal(saved[0].folders[0].url, gazaUrl);
     assert.equal(config.getKitFolderTitle(saved[0].folders[1], 'en'), 'العراق');
     assert.deepEqual(saved[1].folders, []);
 });

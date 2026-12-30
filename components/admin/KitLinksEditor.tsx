@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpRight, Folder, Plus, Save, Trash2, Link as LinkIcon } from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useToast } from "@/components/admin/Toast";
-import { KIT_CAMPAIGNS, KIT_LOCALES, KIT_MAX_RESOURCES, createKitCampaign, getKitCampaign, getKitDriveUrl, getKitFolderTitle, getKitResourceUrl, moveKitResource, parseKitResources, type KitFolder, type KitLinkId, type KitLocale, type KitResource } from "@/lib/kit-config";
+import { KIT_CAMPAIGNS, KIT_LOCALES, KIT_MAX_RESOURCES, KitFolderUrlError, createKitCampaign, getKitCampaign, getKitDriveUrl, getKitFolderTitle, getKitResourceUrl, moveKitResource, parseKitResources, type KitFolder, type KitLinkId, type KitLocale, type KitResource } from "@/lib/kit-config";
 import { KIT_COPY } from "@/lib/kit-copy";
 import { LOCALE_NAMES } from "@/lib/locales";
 
@@ -20,12 +20,16 @@ export default function KitLinksEditor({ canEdit }: { canEdit: boolean }) {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
+    const [errorField, setErrorField] = useState("");
     const [dirty, setDirty] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [previewLocale, setPreviewLocale] = useState<KitLocale>("ar");
     const { toast } = useToast();
     const errorRef = useRef<HTMLDivElement>(null);
-    useEffect(() => { if (error) errorRef.current?.focus(); }, [error]);
+    useEffect(() => {
+        if (errorField) document.getElementById(errorField)?.focus();
+        else if (error) errorRef.current?.focus();
+    }, [error, errorField]);
 
     async function load() {
         setLoading(true);
@@ -53,6 +57,7 @@ export default function KitLinksEditor({ canEdit }: { canEdit: boolean }) {
         setResources(previous => previous.map(resource => resource.id === id ? { ...resource, ...values } : resource));
         setDirty(true);
         setError("");
+        setErrorField("");
     }
     function move(index: number, offset: -1 | 1) {
         setResources(previous => moveKitResource(previous, index, offset));
@@ -61,9 +66,14 @@ export default function KitLinksEditor({ canEdit }: { canEdit: boolean }) {
     }
     async function save() {
         setError("");
+        setErrorField("");
         let validated;
         try { validated = parseKitResources(resources); }
-        catch (failure) { setError(failure instanceof Error ? failure.message : "تحقق من الروابط."); return; }
+        catch (failure) {
+            if (failure instanceof KitFolderUrlError) setErrorField(failure.fieldId);
+            setError(failure instanceof Error ? failure.message : "تحقق من الروابط.");
+            return;
+        }
         setSaving(true);
         try {
             const response = await adminFetch("/api/admin/kit", { method: "PATCH", body: JSON.stringify({ resources: validated }) });
@@ -146,7 +156,7 @@ export default function KitLinksEditor({ canEdit }: { canEdit: boolean }) {
                                         </div>)}
                                     </div>
                                 </details>
-                                {campaign && <CampaignFoldersEditor resourceId={resource.id} folders={resource.folders || []}
+                                {campaign && <CampaignFoldersEditor resourceId={resource.id} folders={resource.folders || []} errorField={error ? errorField : ""}
                                     onChange={folders => update(resource.id, { folders })} />}
                                 {!fixed && <div className="mt-4 grid gap-3 sm:grid-cols-2">
                                     <label className="text-xs text-muted">الأيقونة<select value={resource.icon || "link"} onChange={event => update(resource.id, { icon: event.target.value as KitResource["icon"] })} className={`${fieldClass} mt-2`}>{Object.entries(iconLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
@@ -198,9 +208,10 @@ export default function KitLinksEditor({ canEdit }: { canEdit: boolean }) {
     </div>;
 }
 
-function CampaignFoldersEditor({ resourceId, folders, onChange }: {
+function CampaignFoldersEditor({ resourceId, folders, errorField, onChange }: {
     resourceId: string;
     folders: KitFolder[];
+    errorField: string;
     onChange: (folders: KitFolder[]) => void;
 }) {
     function update(index: number, changes: Partial<KitFolder>) {
@@ -212,6 +223,8 @@ function CampaignFoldersEditor({ resourceId, folders, onChange }: {
         <p className="text-xs text-muted">أدخلي اسم الدولة بلغة واحدة على الأقل وألصقي رابط مجلدها في Google Drive. يظهر رابط الحملة العام عند عدم توفر روابط للدول.</p>
         {folders.map((folder, index) => {
             const heading = getKitFolderTitle(folder, "ar") || "مجلد جديد";
+            const urlField = `${resourceId}-folder-${folder.id}`;
+            const invalidUrl = errorField === urlField;
             return <div key={folder.id} className="space-y-3 rounded-xl border border-line bg-dashbg p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="break-all text-sm font-semibold text-ink">{heading}</h4>
@@ -231,11 +244,13 @@ function CampaignFoldersEditor({ resourceId, folders, onChange }: {
                             onChange={event => update(index, { titles: { ...folder.titles, [language]: event.target.value } })} className={fieldClass} />
                     </label>)}
                 </div>
-                <label className="block space-y-1 text-xs text-muted" htmlFor={`${resourceId}-folder-${folder.id}`}>
+                <label className="block space-y-1 text-xs text-muted" htmlFor={urlField}>
                     <span>رابط Google Drive</span>
-                    <input id={`${resourceId}-folder-${folder.id}`} dir="ltr" inputMode="url" value={folder.url || ""} maxLength={2048}
+                    <input id={urlField} dir="ltr" inputMode="url" value={folder.url || ""} maxLength={2048}
+                        aria-invalid={invalidUrl || undefined} aria-describedby={invalidUrl ? `${urlField}-error` : undefined}
                         placeholder="https://drive.google.com/drive/folders/…" onChange={event => update(index, { url: event.target.value || null })} className={fieldClass} />
                 </label>
+                {invalidUrl && <p id={`${urlField}-error`} className="text-xs text-red-700">ألصقي رابط Google Drive لهذا المجلد.</p>}
             </div>;
         })}
         <button type="button" onClick={() => onChange([...folders, { id: crypto.randomUUID(), titles: {}, url: null }])}

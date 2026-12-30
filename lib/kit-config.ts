@@ -56,14 +56,26 @@ export function getKitFolderTitle(folder: KitFolder, locale: KitLocale): string 
     return folder.titles[locale] || folder.titles.ar || folder.titles.en || folder.titles.tr || "";
 }
 
+function cleanKitDriveUrl(value: string): string {
+    const clean = value.replace(/[\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g, "").trim();
+    return /^drive\.google\.com\//i.test(clean) ? `https://${clean}` : clean;
+}
+
 export function getKitDriveUrl(value: string | null): string | null {
     if (!value) return null;
     try {
-        const url = new URL(value);
+        const clean = cleanKitDriveUrl(value);
+        const url = new URL(clean);
         return url.origin === "https://drive.google.com" && !url.username && !url.password && url.pathname !== "/"
             ? url.href : null;
     } catch {
         return null;
+    }
+}
+
+export class KitFolderUrlError extends Error {
+    constructor(public readonly fieldId: string, campaign: string, folder: string) {
+        super(`${campaign} — ${folder} — أدخلي رابط Google Drive صالحًا لهذا المجلد.`);
     }
 }
 
@@ -138,7 +150,7 @@ export function parseKitResources(value: unknown): KitResource[] {
         }
         return titles;
     }
-    function checkedFolders(value: unknown): KitFolder[] {
+    function checkedFolders(value: unknown, resourceId: string, campaignTitle: string): KitFolder[] {
         if (!Array.isArray(value)) throw new Error("بيانات مجلدات الحملة غير صالحة.");
         const folderIds = new Set<string>();
         return value.map(folder => {
@@ -148,8 +160,12 @@ export function parseKitResources(value: unknown): KitResource[] {
             folderIds.add(folder.id);
             const titles = checkedTitles(folder.titles);
             if (!Object.keys(titles).length) throw new Error("أدخل اسم الدولة بلغة واحدة على الأقل.");
-            const url = checkedUrl(folder.url);
-            if (url && !getKitDriveUrl(url)) throw new Error("أدخل رابط Google Drive صالحًا لمجلد الدولة.");
+            const rawUrl = folder.url;
+            const cleanUrl = typeof rawUrl === "string" ? cleanKitDriveUrl(rawUrl) : "";
+            const url = getKitDriveUrl(cleanUrl);
+            if ((rawUrl != null && typeof rawUrl !== "string") || cleanUrl.length > 2048 || (cleanUrl && !url)) {
+                throw new KitFolderUrlError(`${resourceId}-folder-${folder.id}`, campaignTitle, getKitFolderTitle({ id: folder.id, titles, url: null }, "ar"));
+            }
             return { id: folder.id, titles, url };
         });
     }
@@ -188,7 +204,8 @@ export function parseKitResources(value: unknown): KitResource[] {
             icon: row.icon as KitResource["icon"], enabled: row.enabled !== false,
             url: checkedUrl(row.url), localizedUrls, titles,
             ...(campaign && { campaign, folders: row.folders === undefined
-                ? createKitCampaign(campaign).folders : checkedFolders(row.folders) }),
+                ? createKitCampaign(campaign).folders : checkedFolders(row.folders, id,
+                    titles.ar || (campaign === "ramadan" ? "حملة رمضان" : "حملة الشتاء")) }),
         };
     });
 }
